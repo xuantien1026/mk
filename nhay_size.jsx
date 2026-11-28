@@ -173,6 +173,14 @@ function selectOptions() {
     }
     fileDropdown.onChange = refreshVariants;
 
+    // Order code (optional): printed after the size on every piece, e.g. "S - MK2611-1".
+    var codeRow = dlg.add('group');
+    codeRow.orientation = 'row';
+    var codeLbl = codeRow.add('statictext', undefined, 'Mã đơn hàng:');
+    codeLbl.preferredSize = [80, 20];
+    var codeInput = codeRow.add('edittext', undefined, '');
+    codeInput.preferredSize = [220, 20];
+
     // Size checkboxes
     var sizesPanel = dlg.add('panel', undefined, 'Sizes to prepare');
     sizesPanel.orientation = 'row';
@@ -202,9 +210,10 @@ function selectOptions() {
     }
 
     return {
-        file:     files[fileDropdown.selection.index],
-        variants: variants,
-        sizes:    selectedSizes
+        file:      files[fileDropdown.selection.index],
+        variants:  variants,
+        sizes:     selectedSizes,
+        orderCode: codeInput.text.replace(/^\s+|\s+$/g, '')
     };
 }
 
@@ -244,6 +253,12 @@ function glyphBounds(textFrame) {
     var b        = outlined.geometricBounds;
     outlined.remove();
     return b;
+}
+
+// The text of a piece's SIZE label: the size, then the order code when one was entered
+// ("S - MK2611-1"), else the size alone.
+function sizeLabelText(sizeName, orderCode) {
+    return orderCode ? sizeName + ' - ' + orderCode : sizeName;
 }
 
 // Build a SIZE label from scratch. We know its text, glyph height and placement, so
@@ -574,9 +589,9 @@ function main() {
         clipPath.move(clipGroup, ElementPlacement.PLACEATBEGINNING);
         clipGroup.clipped = true;
 
-        // Create the SIZE label (white glyphs, black outline) and place it relative to
-        // the masked design.
-        placeSizeLabel(sizeName, maskShape, designCopy, outDoc, outputLayer);
+        // Create the SIZE label (white glyphs, black outline) — the size and the order
+        // code — and place it relative to the masked design.
+        placeSizeLabel(sizeLabelText(sizeName, options.orderCode), maskShape, designCopy, outDoc, outputLayer);
 
         var outlineShape = maskShape.duplicate(outputLayer, ElementPlacement.PLACEATEND);
         outlineShape.name = instanceName + '_OUTLINE';
