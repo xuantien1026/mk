@@ -25,7 +25,8 @@ var SIZE_BOTTOM_GAP   = 1 * PT_PER_MM;  // glyph bottom sits 1mm above the desig
 var SIZE_STROKE_WEIGHT = 0.2 * PT_PER_MM; // black outline around the white SIZE glyphs
 
 // -------------------------------------------------------
-// Outline files: discovered from the file_rap folder next to the script.
+// Outline files: discovered from the file_rap folder next to the script
+// (subfolders included).
 // No config file — the available styles are parsed straight from each .ai's item
 // names, which follow the {size}_{position}_{style} convention (see HDSD.md).
 // -------------------------------------------------------
@@ -36,15 +37,39 @@ function contains(arr, value) {
     return false;
 }
 
-// List every .ai file in the outline folder.
+// Recursively collect every .ai file under `folder` (subfolders included).
+// Hidden entries (names starting with ".") are skipped.
+function collectAiFiles(folder, out) {
+    var entries = folder.getFiles();
+    for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (/^\./.test(decodeURI(entry.name))) continue;
+        if (entry instanceof Folder) collectAiFiles(entry, out);
+        else if (/\.ai$/i.test(entry.name)) out.push(entry);
+    }
+}
+
+// Path of `file` relative to the outline folder, without the .ai extension
+// (e.g. "Ao/ao_thun_co_tron"). Used as the display name in the dialog.
+function outlineDisplayName(file) {
+    var root = new Folder(OUTLINE_FOLDER).fsName.replace(/\\/g, '/');
+    var path = file.fsName.replace(/\\/g, '/');
+    if (path.indexOf(root + '/') === 0) path = path.substring(root.length + 1);
+    else path = decodeURI(file.name);
+    return path.replace(/\.ai$/i, '');
+}
+
+// List every .ai file in the outline folder and its subfolders, sorted by display name.
 function loadOutlineFiles() {
     var folder = new Folder(OUTLINE_FOLDER);
     if (!folder.exists) throw new Error('Khong tim thay thu muc: ' + folder.fsName);
-    var files = folder.getFiles(function (f) {
-        return (f instanceof File) && /\.ai$/i.test(f.name);
-    });
+    var files = [];
+    collectAiFiles(folder, files);
     if (files.length === 0) throw new Error('Khong co file .ai nao trong thu muc: ' + folder.fsName);
-    files.sort();
+    files.sort(function (a, b) {
+        var x = outlineDisplayName(a).toLowerCase(), y = outlineDisplayName(b).toLowerCase();
+        return x < y ? -1 : (x > y ? 1 : 0);
+    });
     return files;
 }
 
@@ -80,13 +105,13 @@ function discoverVariants(file) {
 function selectOptions() {
     var files = loadOutlineFiles();
 
-    // Pre-scan each file once so the dialog never has to open documents while it is
-    // modal. Display name = file name without the .ai extension.
+    // Only list the files up front; a file is opened and scanned for its variants the
+    // first time it is selected (results are cached so each file is scanned at most once).
+    // Display name = path relative to file_rap, without the .ai extension.
     var fileNames      = [];
     var variantsByPath = {};
     for (var f = 0; f < files.length; f++) {
-        fileNames.push(decodeURI(files[f].name).replace(/\.ai$/i, ''));
-        variantsByPath[files[f].fsName] = discoverVariants(files[f]);
+        fileNames.push(outlineDisplayName(files[f]));
     }
 
     var TYPES = [BACK, FRONT, SLEEVE, PANT, PANT1, PANT2];
@@ -102,10 +127,15 @@ function selectOptions() {
     fileLbl.preferredSize = [80, 20];
     var fileDropdown = fileRow.add('dropdownlist', undefined, fileNames);
     fileDropdown.preferredSize = [220, 20];
-    fileDropdown.selection = 0;
+    // No initial selection: nothing is loaded until the user picks a file.
 
     function variantsForSelection() {
-        return variantsByPath[files[fileDropdown.selection.index].fsName];
+        if (!fileDropdown.selection) return {};
+        var file = files[fileDropdown.selection.index];
+        if (!variantsByPath.hasOwnProperty(file.fsName)) {
+            variantsByPath[file.fsName] = discoverVariants(file);
+        }
+        return variantsByPath[file.fsName];
     }
 
     // Variant dropdowns (one per type)
@@ -139,6 +169,7 @@ function selectOptions() {
             if (variants.length > 0) dd.selection = 0;
             variantRows[type].visible = variants.length > 0;
         }
+        dlg.layout.layout(true);
     }
     fileDropdown.onChange = refreshVariants;
 
@@ -156,6 +187,7 @@ function selectOptions() {
     btns.add('button', undefined, 'Cancel', {name: 'cancel'});
 
     if (dlg.show() !== 1) throw new CancelledError();
+    if (!fileDropdown.selection) throw new Error('Chua chon file rap.');
 
     var selectedSizes = [];
     for (var i = 0; i < SIZES.length; i++) {
@@ -384,8 +416,8 @@ function placeSizeLabel(sizeName, maskShape, designCopy, doc, parkLayer) {
 // -------------------------------------------------------
 function main() {
     // Validate the design file before anything else — fail fast, before the user
-    // spends time in the options dialog. (selectOptions opens/closes outline files,
-    // so capture the active design document first.)
+    // spends time in the options dialog. (selectOptions opens/closes the selected
+    // outline file, so capture the active design document first.)
     var mainDoc = app.activeDocument;
     validateDocument(mainDoc);
 
