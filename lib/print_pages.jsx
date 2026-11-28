@@ -38,6 +38,10 @@ function applyField(container, fieldName, value, maxW) {
 // Gap between the digits of a vector SO, as a fraction of the number's tallest digit.
 var SO_DIGIT_GAP = 0.1;
 
+// A shirt's vector SO (SO_AO) may be at most the shirt's width less this; wider stops
+// the run. The pant's (SO_QUAN) has no limit.
+var SO_AO_MARGIN_CM = 20;
+
 // The prepared digits of a pasted vector digit set (SO_AO / SO_QUAN, named name;
 // validate.jsx checks the design has them all): { '0': { item, bounds }, … }, bounds
 // the digit's visibleBounds.
@@ -76,24 +80,35 @@ function soBoxes(container) {
 }
 
 // The vector counterpart of applyField for SO: replace each SO text frame in container
-// with value built from digits (soDigits), fitted inside the frame's box (boxes, from
+// with value built from digits (soDigits), as tall as the frame's box (boxes, from
 // soBoxes on the master container was duplicated from — the same place, as it hasn't
-// moved yet) and centered on it; or remove the frames when value is empty.
-function applyVectorNumber(container, value, digits, boxes) {
+// moved yet) and centered on it; or remove the frames when value is empty. maxW
+// (optional, with label naming the part for the error) caps the number's width: a wider
+// number throws rather than being shrunk.
+function applyVectorNumber(container, value, digits, boxes, maxW, label) {
     var frames = soTextFrames(container);
     for (var i = 0; i < frames.length; i++) {
         var f = frames[i];
         if (value !== null && value !== '') {
             var num = buildVectorNumber(value, digits, f.layer, boxes[i]);
+            if (maxW) {
+                var nb = num.visibleBounds;
+                if (nb[2] - nb[0] > maxW) {
+                    num.remove();
+                    throw new Error('Số "' + value + '" (' + label + ') quá rộng: rộng hơn chiều rộng áo trừ '
+                        + SO_AO_MARGIN_CM + 'cm. Hãy dùng số ngắn hơn hoặc giảm chiều cao số mẫu (SO).');
+                }
+            }
             num.move(f, ElementPlacement.PLACEBEFORE);
         }
         f.remove();
     }
 }
 
-// A group named SO of value's digits side by side, bottoms aligned, scaled uniformly
-// to the largest size that fits inside box ([left, top, right, bottom]) and centered
-// on it. Built in layer, starting at the box so it stays on the canvas.
+// A group named SO of value's digits side by side, bottoms aligned, scaled uniformly so
+// its tallest digit is as tall as box ([left, top, right, bottom]) and centered on it.
+// Only the height comes from box (the placeholder's): the width follows the digit
+// count, as text would. Built in layer, starting at the box so it stays on the canvas.
 function buildVectorNumber(value, digits, layer, box) {
     var chars = String(value).split(''), h = 0, i, b;
     for (i = 0; i < chars.length; i++) {
@@ -116,7 +131,7 @@ function buildVectorNumber(value, digits, layer, box) {
     }
 
     var vb = group.visibleBounds;
-    var s  = Math.min((box[2] - box[0]) / (vb[2] - vb[0]), (box[1] - box[3]) / (vb[1] - vb[3])) * 100;
+    var s  = (box[1] - box[3]) / (vb[1] - vb[3]) * 100;
     group.resize(s, s, true, true, true, true, true, Transformation.CENTER);
     vb = group.visibleBounds;
     group.translate((box[0] + box[2]) / 2 - (vb[0] + vb[2]) / 2, (box[1] + box[3]) / 2 - (vb[1] + vb[3]) / 2);
@@ -305,6 +320,14 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
         }
         var boxesByKey = {}; // master key → its soBoxes, measured once
 
+        // The widest a shirt's vector SO may be: the shirt's width (its FRONT's cut
+        // outline, or this part's own when no FRONT was pasted) less SO_AO_MARGIN_CM.
+        function shirtSoMaxWidth(sz, side) {
+            var m  = masters[sz + '_FRONT'] || masters[sz + '_' + side];
+            var vb = m.outline.visibleBounds;
+            return (vb[2] - vb[0]) - u(SO_AO_MARGIN_CM * 10 * PT_PER_MM);
+        }
+
 
         // Duplicate one master part for an order and fill in its texts. Returns the
         // instance group: its _OUTLINE, then its _FINAL.
@@ -324,7 +347,8 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
             if (digits) {
                 var key = sz + '_' + side;
                 if (!boxesByKey[key]) boxesByKey[key] = soBoxes(m.design);
-                applyVectorNumber(g, order.number, digits, boxesByKey[key]);
+                var soMaxW = sideKind(side) === 'SHIRT' ? shirtSoMaxWidth(sz, side) : null;
+                applyVectorNumber(g, order.number, digits, boxesByKey[key], soMaxW, 'áo size ' + sz + ' ' + side);
             } else {
                 applyField(g, SO, order.number, null);
             }
