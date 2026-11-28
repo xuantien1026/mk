@@ -28,6 +28,21 @@ function main() {
 
     var built = buildPrintPage(sourceDoc, run.template, run.sizes, orders);
     alert('Hoàn thành! Đã tạo ' + built.sheets + ' tấm in (159cm × 500cm).');
+    if (built.squeezed.length > 0) alert(squeezedReport(built.squeezed));
+}
+
+// The message listing the shirt numbers (SO_AO) that were wider than the shirt less
+// SO_AO_MARGIN_CM and were squeezed horizontally to fit, for manual inspection.
+function squeezedReport(squeezed) {
+    var MAX_LINES = 20;
+    var lines = [];
+    for (var i = 0; i < squeezed.length && i < MAX_LINES; i++) {
+        var q = squeezed[i];
+        lines.push('- Tấm ' + q.sheet + ': ' + q.name + ' — số ' + q.number);
+    }
+    if (squeezed.length > MAX_LINES) lines.push('… và ' + (squeezed.length - MAX_LINES) + ' số khác.');
+    return 'Có ' + squeezed.length + ' số áo rộng hơn chiều rộng áo trừ ' + SO_AO_MARGIN_CM
+        + 'cm, đã được co ngang cho vừa. Hãy kiểm tra lại:\n' + lines.join('\n');
 }
 
 try {

@@ -38,6 +38,10 @@ function applyField(container, fieldName, value, maxW) {
 // Gap between the digits of a vector SO, as a fraction of the number's tallest digit.
 var SO_DIGIT_GAP = 0.1;
 
+// A shirt's vector SO (SO_AO) may be at most the shirt's width less this; a wider one is
+// squeezed horizontally to fit. The pant's (SO_QUAN) has no limit.
+var SO_AO_MARGIN_CM = 20;
+
 // The prepared digits of a pasted vector digit set (SO_AO / SO_QUAN, named name;
 // validate.jsx checks the design has them all): { '0': { item, bounds }, … }, bounds
 // the digit's visibleBounds.
@@ -76,24 +80,36 @@ function soBoxes(container) {
 }
 
 // The vector counterpart of applyField for SO: replace each SO text frame in container
-// with value built from digits (soDigits), fitted inside the frame's box (boxes, from
+// with value built from digits (soDigits), as tall as the frame's box (boxes, from
 // soBoxes on the master container was duplicated from — the same place, as it hasn't
-// moved yet) and centered on it; or remove the frames when value is empty.
-function applyVectorNumber(container, value, digits, boxes) {
-    var frames = soTextFrames(container);
+// moved yet) and centered on it; or remove the frames when value is empty. maxW
+// (optional) caps the number's width: a wider number is squeezed horizontally to maxW,
+// about its center, keeping its height. Returns whether any number was squeezed.
+function applyVectorNumber(container, value, digits, boxes, maxW) {
+    var frames = soTextFrames(container), squeezed = false;
     for (var i = 0; i < frames.length; i++) {
         var f = frames[i];
         if (value !== null && value !== '') {
             var num = buildVectorNumber(value, digits, f.layer, boxes[i]);
+            if (maxW) {
+                var nb = num.visibleBounds;
+                var nw = nb[2] - nb[0];
+                if (nw > maxW) {
+                    num.resize((maxW / nw) * 100, 100, true, true, true, true, false, Transformation.CENTER);
+                    squeezed = true;
+                }
+            }
             num.move(f, ElementPlacement.PLACEBEFORE);
         }
         f.remove();
     }
+    return squeezed;
 }
 
-// A group named SO of value's digits side by side, bottoms aligned, scaled uniformly
-// to the largest size that fits inside box ([left, top, right, bottom]) and centered
-// on it. Built in layer, starting at the box so it stays on the canvas.
+// A group named SO of value's digits side by side, bottoms aligned, scaled uniformly so
+// its tallest digit is as tall as box ([left, top, right, bottom]) and centered on it.
+// Only the height comes from box (the placeholder's): the width follows the digit
+// count, as text would. Built in layer, starting at the box so it stays on the canvas.
 function buildVectorNumber(value, digits, layer, box) {
     var chars = String(value).split(''), h = 0, i, b;
     for (i = 0; i < chars.length; i++) {
@@ -116,7 +132,7 @@ function buildVectorNumber(value, digits, layer, box) {
     }
 
     var vb = group.visibleBounds;
-    var s  = Math.min((box[2] - box[0]) / (vb[2] - vb[0]), (box[1] - box[3]) / (vb[1] - vb[3])) * 100;
+    var s  = (box[1] - box[3]) / (vb[1] - vb[3]) * 100;
     group.resize(s, s, true, true, true, true, true, Transformation.CENTER);
     vb = group.visibleBounds;
     group.translate((box[0] + box[2]) / 2 - (vb[0] + vb[2]) / 2, (box[1] + box[3]) / 2 - (vb[1] + vb[3]) / 2);
@@ -174,7 +190,8 @@ function readPrintRun(sourceDoc, scriptDir) {
 // Build the print page: every order of orders ({ size: [orders] }, sizes in sizes'
 // order) gets a copy of each of its product's Step-1 parts from sourceDoc, its texts
 // filled in, packed in order onto 159cm × 500cm sheets. The page is a copy of template,
-// left open. Returns { doc (the page), sheets (count) }.
+// left open. Returns { doc (the page), sheets (count), squeezed (the shirt numbers
+// squeezed to fit, for manual inspection: [{ name, number, sheet (its sheetName) }]) }.
 function buildPrintPage(sourceDoc, template, sizes, orders) {
     // Assign every product to a sheet + slot, using the master sizes (no duplication
     // needed — a duplicate is identical to its master).
@@ -209,12 +226,16 @@ function buildPrintPage(sourceDoc, template, sizes, orders) {
         var r    = page.grid.rect(p.sheet);
         var left = r[0] + page.u((SHEET_W - p.layout.width) / 2);
         var top  = r[1] - page.u(p.offset);
+        var before = page.squeezed.length;
         for (var i = 0; i < p.sides.length; i++) {
             var ig  = page.dupPart(p.sz, p.sides[i], p.prefix + '_' + p.sides[i], p.order);
             var box = partBounds(ig.pageItems[1]); // the _FINAL, below its _OUTLINE
             var dx  = (left + page.u(p.layout.pos[i].x)) - box.left;
             var dy  = (top  - page.u(p.layout.pos[i].y)) - box.top;
             ig.position = [ig.position[0] + dx, ig.position[1] + dy];
+        }
+        for (var j = before; j < page.squeezed.length; j++) {
+            page.squeezed[j].sheet = sheetName(p.sheet + 1, packer.sheets.length);
         }
     }
 
@@ -224,10 +245,12 @@ function buildPrintPage(sourceDoc, template, sizes, orders) {
             if (!contains(keys, placements[i].keys[j])) keys.push(placements[i].keys[j]);
         }
     }
+    var squeezed = [];
     var doc = buildPage(sourceDoc, template, packer.sheets, keys, function (page) {
         for (var i = 0; i < placements.length; i++) buildProduct(page, placements[i]);
+        squeezed = page.squeezed;
     });
-    return { doc: doc, sheets: packer.sheets.length };
+    return { doc: doc, sheets: packer.sheets.length, squeezed: squeezed };
 }
 
 // Build the print page of a layout engine's layout ({ sheets, placements: [{ sheet, x,
@@ -264,8 +287,9 @@ function buildLayoutPage(sourceDoc, template, layout) {
 // Build the print page: a copy of template holding sheets (makeSheet's), with the
 // Step-1 parts keys ({size}_{side}) pasted in from sourceDoc as masters, build(page)
 // called to place the parts, then one artboard per sheet. page = { u (real pt →
-// document units), grid (sheetGrid), dupPart(sz, side, instanceName, order) }. Returns
-// the page document.
+// document units), grid (sheetGrid), dupPart(sz, side, instanceName, order), squeezed
+// (filled in by dupPart: [{ name, number }] of each instance whose shirt number was
+// squeezed to SO_AO's width limit) }. Returns the page document.
 function buildPage(sourceDoc, template, sheets, keys, build) {
     var prevUIL = app.userInteractionLevel;
     app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
@@ -304,6 +328,15 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
             if (contains(vectorNames, vn)) digitsByKind[kind] = soDigits(requireItem(doc.pageItems, vn, doc.name), vn);
         }
         var boxesByKey = {}; // master key → its soBoxes, measured once
+        var squeezed = [];   // see page.squeezed
+
+        // The widest a shirt's vector SO may be: the shirt's width (its FRONT's cut
+        // outline, or this part's own when no FRONT was pasted) less SO_AO_MARGIN_CM.
+        function shirtSoMaxWidth(sz, side) {
+            var m  = masters[sz + '_FRONT'] || masters[sz + '_' + side];
+            var vb = m.outline.visibleBounds;
+            return (vb[2] - vb[0]) - u(SO_AO_MARGIN_CM * 10 * PT_PER_MM);
+        }
 
 
         // Duplicate one master part for an order and fill in its texts. Returns the
@@ -324,7 +357,10 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
             if (digits) {
                 var key = sz + '_' + side;
                 if (!boxesByKey[key]) boxesByKey[key] = soBoxes(m.design);
-                applyVectorNumber(g, order.number, digits, boxesByKey[key]);
+                var soMaxW = sideKind(side) === 'SHIRT' ? shirtSoMaxWidth(sz, side) : null;
+                if (applyVectorNumber(g, order.number, digits, boxesByKey[key], soMaxW)) {
+                    squeezed.push({ name: instanceName, number: order.number });
+                }
             } else {
                 applyField(g, SO, order.number, null);
             }
@@ -340,7 +376,7 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
             return instanceGroup;
         }
 
-        build({ u: u, grid: grid, dupPart: dupPart });
+        build({ u: u, grid: grid, dupPart: dupPart, squeezed: squeezed });
 
         // One fixed-size artboard per sheet.
         for (var i = 0; i < sheets.length; i++) {
