@@ -26,10 +26,30 @@ function main() {
     for (var k in orders) totalQty += orders[k].length;
     if (totalQty === 0) { alert('Khong co don hang nao khop size da chuan bi.'); return; }
 
+    // Checked before building, which is slow, so the design can be fixed first.
+    var missing = missingSo(sourceDoc, run.sizes, orders);
+    if (missing.length > 0 && !confirmMissingSo(missing)) return;
+
     var built = buildPrintPage(sourceDoc, run.template, run.sizes, orders);
     alert('Hoàn thành! Đã tạo ' + built.sheets + ' tấm in (159cm × 500cm).');
     if (built.squeezed.length > 0) warnSqueezed(built.squeezed);
     if (built.nonDigit.length > 0) warnNonDigit(built.nonDigit);
+}
+
+// Warn that the order has numbers but these products (missingSo's) have no SO to put
+// them in. Usually a mistake in the design, but it can be intended (e.g. numbers on the
+// shirt only), so ask whether to go on. Returns whether to continue.
+function confirmMissingSo(missing) {
+    var LABELS = { SHIRT: 'Áo', PANT: 'Quần' };
+    var lines = [];
+    for (var i = 0; i < missing.length; i++) {
+        lines.push('- ' + LABELS[missing[i].kind] + ': size ' + missing[i].sizes.join(', '));
+    }
+    return showWarningList('Cảnh báo: thiết kế thiếu yếu tố số (SO)',
+        'Lệnh in có số nhưng không tìm thấy text frame tên "' + SO + '" trên các sản phẩm dưới đây, nên số sẽ '
+        + 'không được điền. Nếu thiết kế bị thiếu, bấm Hủy bỏ, đặt tên "' + SO + '" cho text frame (bấm đúp vào '
+        + 'nó trong bảng Layers) rồi chạy lại nhay_size.jsx. Nếu đúng ý muốn, bấm Tiếp tục.',
+        lines, true);
 }
 
 // Warn about every part whose shirt number (SO_AO) was wider than the shirt less

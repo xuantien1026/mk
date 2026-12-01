@@ -48,21 +48,25 @@ function selectForm() {
 }
 
 // Show a warning: message, then lines in a scrollable read-only box — unlike alert(),
-// a long list neither runs off the screen nor has to be cut short.
-function showWarningList(title, message, lines) {
+// a long list neither runs off the screen nor has to be cut short. With askContinue
+// there is a Hủy bỏ (cancel) button too. Returns whether the person chose OK / Tiếp tục.
+function showWarningList(title, message, lines, askContinue) {
     var dlg = new Window('dialog', title);
     dlg.orientation = 'column';
     dlg.alignChildren = 'fill';
     var msg = dlg.add('statictext', undefined, message, {multiline: true});
-    msg.preferredSize = [460, 70];
+    msg.preferredSize = [460, 90];
 
     var list = dlg.add('edittext', undefined, lines.join('\n'),
                        {multiline: true, readonly: true, scrolling: true});
     list.preferredSize = [460, 240];
 
-    var ok = dlg.add('button', undefined, 'OK', {name: 'ok'});
-    ok.alignment = 'center';
-    dlg.show();
+    var btns = dlg.add('group');
+    btns.alignment = 'center';
+    btns.add('button', undefined, askContinue ? 'Tiếp tục' : 'OK', {name: 'ok'});
+    if (askContinue) btns.add('button', undefined, 'Hủy bỏ', {name: 'cancel'});
+
+    return dlg.show() === 1;
 }
 
 // Read the CSV and delegate parsing to parseOrders (lib/print_command.jsx).
