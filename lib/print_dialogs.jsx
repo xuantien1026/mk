@@ -47,6 +47,24 @@ function selectForm() {
     return dd.selection.index === 1;
 }
 
+// Show a warning: message, then lines in a scrollable read-only box — unlike alert(),
+// a long list neither runs off the screen nor has to be cut short.
+function showWarningList(title, message, lines) {
+    var dlg = new Window('dialog', title);
+    dlg.orientation = 'column';
+    dlg.alignChildren = 'fill';
+    var msg = dlg.add('statictext', undefined, message, {multiline: true});
+    msg.preferredSize = [460, 70];
+
+    var list = dlg.add('edittext', undefined, lines.join('\n'),
+                       {multiline: true, readonly: true, scrolling: true});
+    list.preferredSize = [460, 240];
+
+    var ok = dlg.add('button', undefined, 'OK', {name: 'ok'});
+    ok.alignment = 'center';
+    dlg.show();
+}
+
 // Read the CSV and delegate parsing to parseOrders (lib/print_command.jsx).
 function parsePrintCommand(file) {
     file.encoding = 'UTF-8';

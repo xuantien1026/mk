@@ -28,21 +28,38 @@ function main() {
 
     var built = buildPrintPage(sourceDoc, run.template, run.sizes, orders);
     alert('Hoàn thành! Đã tạo ' + built.sheets + ' tấm in (159cm × 500cm).');
-    if (built.squeezed.length > 0) alert(squeezedReport(built.squeezed));
+    if (built.squeezed.length > 0) warnSqueezed(built.squeezed);
+    if (built.nonDigit.length > 0) warnNonDigit(built.nonDigit);
 }
 
-// The message listing the shirt numbers (SO_AO) that were wider than the shirt less
-// SO_AO_MARGIN_CM and were squeezed horizontally to fit, for manual inspection.
-function squeezedReport(squeezed) {
-    var MAX_LINES = 20;
+// Warn about every part whose shirt number (SO_AO) was wider than the shirt less
+// SO_AO_MARGIN_CM and was squeezed horizontally to fit.
+function warnSqueezed(squeezed) {
+    warnParts('Cảnh báo: số áo bị co ngang',
+        'Có ' + squeezed.length + ' chi tiết có số áo rộng hơn chiều rộng áo trừ ' + SO_AO_MARGIN_CM
+        + 'cm, đã được co ngang cho vừa. Hãy kiểm tra lại:',
+        squeezed);
+}
+
+// Warn about every part whose number (SO) has a letter or another non-digit character:
+// the number font usually only has digits, so staff must check and fix it by hand.
+function warnNonDigit(nonDigit) {
+    warnParts('Cảnh báo: số có ký tự không phải chữ số',
+        'Có ' + nonDigit.length + ' chi tiết có SỐ chứa chữ cái hoặc ký tự khác ngoài 0–9, có thể bị sai font. '
+        + 'Các số này được in bằng chữ (không dùng bộ số vector). Hãy kiểm tra và chỉnh lại thủ công:',
+        nonDigit);
+}
+
+// Show a warning listing every one of parts ([{ sheet, name, number }]), one per line:
+// its sheet, its name in the Layers panel and its number. None is left out, as any one
+// missed may be misprinted.
+function warnParts(title, message, parts) {
     var lines = [];
-    for (var i = 0; i < squeezed.length && i < MAX_LINES; i++) {
-        var q = squeezed[i];
-        lines.push('- Tấm ' + q.sheet + ': ' + q.name + ' — số ' + q.number);
+    for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        lines.push('- Tấm ' + p.sheet + ': ' + p.name + ' — số ' + p.number);
     }
-    if (squeezed.length > MAX_LINES) lines.push('… và ' + (squeezed.length - MAX_LINES) + ' số khác.');
-    return 'Có ' + squeezed.length + ' số áo rộng hơn chiều rộng áo trừ ' + SO_AO_MARGIN_CM
-        + 'cm, đã được co ngang cho vừa. Hãy kiểm tra lại:\n' + lines.join('\n');
+    showWarningList(title, message, lines);
 }
 
 try {

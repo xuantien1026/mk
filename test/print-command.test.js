@@ -170,6 +170,12 @@ test('filtering by the blank group keeps exactly the blank-variant rows', functi
     assert.deepEqual(Array.from(kept).map(function (o) { return o.number; }), ['2', '3']);
 });
 
+test('hasNonDigit flags anything but digits, and accepts a blank number', function () {
+    const { hasNonDigit } = makePrintEnv();
+    for (const ok of ['', '0', '7', '07', '100']) assert.equal(hasNonDigit(ok), false, ok);
+    for (const bad of ['10A', 'A10', '1O', 'ĐT', '1 0', '10.5', '-1']) assert.equal(hasNonDigit(bad), true, bad);
+});
+
 test('groupOrdersBySize groups in order and drops sizes that were not prepared', function () {
     const { parseOrders, groupOrdersBySize } = makePrintEnv();
     const orders = parseOrders(csv([

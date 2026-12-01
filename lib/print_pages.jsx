@@ -80,7 +80,7 @@ function soBoxes(container) {
 }
 
 // The vector counterpart of applyField for SO: replace each SO text frame in container
-// with value built from digits (soDigits), as tall as the frame's box (boxes, from
+// with value (digits only, see hasNonDigit) built from digits (soDigits), as tall as the frame's box (boxes, from
 // soBoxes on the master container was duplicated from — the same place, as it hasn't
 // moved yet) and centered on it; or remove the frames when value is empty. maxW
 // (optional) caps the number's width: a wider number is squeezed horizontally to maxW,
@@ -106,17 +106,13 @@ function applyVectorNumber(container, value, digits, boxes, maxW) {
     return squeezed;
 }
 
-// A group named SO of value's digits side by side, bottoms aligned, scaled uniformly so
+// A group named SO of value's digits (0–9 only) side by side, bottoms aligned, scaled uniformly so
 // its tallest digit is as tall as box ([left, top, right, bottom]) and centered on it.
 // Only the height comes from box (the placeholder's): the width follows the digit
 // count, as text would. Built in layer, starting at the box so it stays on the canvas.
 function buildVectorNumber(value, digits, layer, box) {
     var chars = String(value).split(''), h = 0, i, b;
     for (i = 0; i < chars.length; i++) {
-        if (!/^[0-9]$/.test(chars[i])) {
-            throw new Error('Số "' + value + '" có ký tự không phải chữ số — bộ số vector ('
-                + SO_VECTOR_NAMES.join(', ') + ') chỉ có các số 0–9.');
-        }
         b = digits[chars[i]].bounds;
         if (b[1] - b[3] > h) h = b[1] - b[3];
     }
@@ -191,7 +187,8 @@ function readPrintRun(sourceDoc, scriptDir) {
 // order) gets a copy of each of its product's Step-1 parts from sourceDoc, its texts
 // filled in, packed in order onto 159cm × 500cm sheets. The page is a copy of template,
 // left open. Returns { doc (the page), sheets (count), squeezed (the shirt numbers
-// squeezed to fit, for manual inspection: [{ name, number, sheet (its sheetName) }]) }.
+// squeezed to fit), nonDigit (the numbers with a non-digit character) } — the last two
+// for manual inspection: [{ name, number, sheet (its sheetName) }].
 function buildPrintPage(sourceDoc, template, sizes, orders) {
     // Assign every product to a sheet + slot, using the master sizes (no duplication
     // needed — a duplicate is identical to its master).
@@ -226,7 +223,7 @@ function buildPrintPage(sourceDoc, template, sizes, orders) {
         var r    = page.grid.rect(p.sheet);
         var left = r[0] + page.u((SHEET_W - p.layout.width) / 2);
         var top  = r[1] - page.u(p.offset);
-        var before = page.squeezed.length;
+        var squeezedBefore = page.squeezed.length, nonDigitBefore = page.nonDigit.length;
         for (var i = 0; i < p.sides.length; i++) {
             var ig  = page.dupPart(p.sz, p.sides[i], p.prefix + '_' + p.sides[i], p.order);
             var box = partBounds(ig.pageItems[1]); // the _FINAL, below its _OUTLINE
@@ -234,9 +231,9 @@ function buildPrintPage(sourceDoc, template, sizes, orders) {
             var dy  = (top  - page.u(p.layout.pos[i].y)) - box.top;
             ig.position = [ig.position[0] + dx, ig.position[1] + dy];
         }
-        for (var j = before; j < page.squeezed.length; j++) {
-            page.squeezed[j].sheet = sheetName(p.sheet + 1, packer.sheets.length);
-        }
+        var sheet = sheetName(p.sheet.index + 1, packer.sheets.length);
+        for (var j = squeezedBefore; j < page.squeezed.length; j++) page.squeezed[j].sheet = sheet;
+        for (var k = nonDigitBefore; k < page.nonDigit.length; k++) page.nonDigit[k].sheet = sheet;
     }
 
     var keys = [];
@@ -245,12 +242,13 @@ function buildPrintPage(sourceDoc, template, sizes, orders) {
             if (!contains(keys, placements[i].keys[j])) keys.push(placements[i].keys[j]);
         }
     }
-    var squeezed = [];
+    var squeezed = [], nonDigit = [];
     var doc = buildPage(sourceDoc, template, packer.sheets, keys, function (page) {
         for (var i = 0; i < placements.length; i++) buildProduct(page, placements[i]);
         squeezed = page.squeezed;
+        nonDigit = page.nonDigit;
     });
-    return { doc: doc, sheets: packer.sheets.length, squeezed: squeezed };
+    return { doc: doc, sheets: packer.sheets.length, squeezed: squeezed, nonDigit: nonDigit };
 }
 
 // Build the print page of a layout engine's layout ({ sheets, placements: [{ sheet, x,
@@ -289,7 +287,8 @@ function buildLayoutPage(sourceDoc, template, layout) {
 // called to place the parts, then one artboard per sheet. page = { u (real pt →
 // document units), grid (sheetGrid), dupPart(sz, side, instanceName, order), squeezed
 // (filled in by dupPart: [{ name, number }] of each instance whose shirt number was
-// squeezed to SO_AO's width limit) }. Returns the page document.
+// squeezed to SO_AO's width limit), nonDigit (likewise, each instance printed with a
+// number that has a non-digit character) }. Returns the page document.
 function buildPage(sourceDoc, template, sheets, keys, build) {
     var prevUIL = app.userInteractionLevel;
     app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
@@ -329,6 +328,7 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
         }
         var boxesByKey = {}; // master key → its soBoxes, measured once
         var squeezed = [];   // see page.squeezed
+        var nonDigit = [];   // see page.nonDigit
 
         // The widest a shirt's vector SO may be: the shirt's width (its FRONT's cut
         // outline, or this part's own when no FRONT was pasted) less SO_AO_MARGIN_CM.
@@ -354,7 +354,11 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
                 }
             }
             var digits = digitsByKind[sideKind(side)];
-            if (digits) {
+            var mixed  = hasNonDigit(order.number);
+            if (mixed && soTextFrames(g).length > 0) nonDigit.push({ name: instanceName, number: order.number });
+            // A vector digit set can't spell a non-digit: such a number stays text, for
+            // staff to adjust by hand.
+            if (digits && !mixed) {
                 var key = sz + '_' + side;
                 if (!boxesByKey[key]) boxesByKey[key] = soBoxes(m.design);
                 var soMaxW = sideKind(side) === 'SHIRT' ? shirtSoMaxWidth(sz, side) : null;
@@ -376,7 +380,7 @@ function buildPage(sourceDoc, template, sheets, keys, build) {
             return instanceGroup;
         }
 
-        build({ u: u, grid: grid, dupPart: dupPart, squeezed: squeezed });
+        build({ u: u, grid: grid, dupPart: dupPart, squeezed: squeezed, nonDigit: nonDigit });
 
         // One fixed-size artboard per sheet.
         for (var i = 0; i < sheets.length; i++) {

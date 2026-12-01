@@ -140,6 +140,12 @@ function filterByForm(orders, female) {
     return out;
 }
 
+// Whether a Số value has anything but the digits 0–9 (a letter, space, punctuation…).
+// Number fonts and the vector digit sets usually only have the digits. Blank is fine.
+function hasNonDigit(number) {
+    return /[^0-9]/.test(number);
+}
+
 // Group orders by size ({ size: [orders] }), dropping any size not in sizes.
 function groupOrdersBySize(orders, sizes) {
     var bySize = {};
