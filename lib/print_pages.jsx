@@ -129,10 +129,37 @@ function buildVectorNumber(value, digits, layer, box) {
 
     var vb = group.visibleBounds;
     var s  = (box[1] - box[3]) / (vb[1] - vb[3]) * 100;
-    group.resize(s, s, true, true, true, true, true, Transformation.CENTER);
+    scaleKeepingStrokeRatio(group, s);
     vb = group.visibleBounds;
     group.translate((box[0] + box[2]) / 2 - (vb[0] + vb[2]) / 2, (box[1] + box[3]) / 2 - (vb[1] + vb[3]) / 2);
     return group;
+}
+
+// Scale item uniformly by pct (%) about its center, its strokes by the same factor.
+// resize()'s own changeLineWidths can't be used: in a Large Canvas document it leaves
+// strokes at 1/100 of the right weight (scaleFactor², measured on a vector SO's outline
+// — 0.13pt instead of 13.15pt). So resize without it and set each stroke by hand; the
+// pasted digits' strokeWidth reads correctly (copy/paste keeps stroke weights).
+function scaleKeepingStrokeRatio(item, pct) {
+    var paths = strokedPaths(item), widths = [], i;
+    for (i = 0; i < paths.length; i++) widths.push(paths[i].strokeWidth);
+    item.resize(pct, pct, true, true, true, true, false, Transformation.CENTER);
+    for (i = 0; i < paths.length; i++) paths[i].strokeWidth = widths[i] * pct / 100;
+}
+
+// Every stroked path under item, a compound path's sub-paths included (they carry its
+// paint).
+function strokedPaths(item, out) {
+    out = out || [];
+    var t = item.typename, i;
+    if (t === 'GroupItem') {
+        for (i = 0; i < item.pageItems.length; i++) strokedPaths(item.pageItems[i], out);
+    } else if (t === 'CompoundPathItem') {
+        for (i = 0; i < item.pathItems.length; i++) strokedPaths(item.pathItems[i], out);
+    } else if (t === 'PathItem' && item.stroked && !item.clipping) {
+        out.push(item);
+    }
+    return out;
 }
 
 // Everything a print run needs before building: the sizes Step 1 prepared in sourceDoc,
