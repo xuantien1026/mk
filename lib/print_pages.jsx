@@ -164,49 +164,42 @@ function strokedPaths(item, out) {
 
 // Everything a print run needs before building: the sizes Step 1 prepared in sourceDoc,
 // the Large Canvas template (in scriptDir/lib), and the chosen CSV's rows — only the
-// chosen FORM's when it has NỮ rows, and only the chosen Mẫu's when it mixes several. Alerts and returns null when something is
-// missing; null too when the person cancels. Returns { sizes, template, rows }.
-function readPrintRun(sourceDoc, scriptDir) {
+// chosen FORM's, and only the chosen Mẫu's. choose makes the choices: { file() → the CSV
+// File, form(rows) → whether to print the NỮ rows, variant(values) → the Mẫu to print } —
+// dialogChooser (print_dialogs.jsx) asks the person, jobChooser (remote_job.jsx) takes a
+// printop job's. Any of them returns null to cancel, and so does readPrintRun then.
+// Throws a UserError when something is missing. Returns { sizes, template, rows }.
+function readPrintRun(sourceDoc, scriptDir, choose) {
     var sizes = detectPreparedSizes(sourceDoc);
-    if (sizes.length === 0) {
-        alert('Chua co thiet ke nao. Hay chay nhay_size.jsx truoc.');
-        return null;
-    }
+    if (sizes.length === 0) throw new UserError('Chua co thiet ke nao. Hay chay nhay_size.jsx truoc.');
 
     // Blank Large Canvas document: in Illustrator, File ▸ New with a width above 578cm
     // (e.g. 1000cm × 1000cm) — Illustrator switches to Large Canvas automatically — then
     // save it here. Scripts can't create a Large Canvas document themselves.
     var template = new File(scriptDir + '/lib/large_canvas.ai');
     if (!template.exists) {
-        alert('Không tìm thấy file mẫu Large Canvas: ' + template.fsName + '\n'
+        throw new UserError('Không tìm thấy file mẫu Large Canvas: ' + template.fsName + '\n'
             + 'Tạo file mới trong Illustrator (File ▸ New) rộng hơn 578cm, ví dụ 1000cm × 1000cm, '
             + 'rồi lưu vào đường dẫn trên.');
-        return null;
     }
 
-    var file = selectPrintCommandFile();
+    var file = choose.file();
     if (!file) return null; // cancelled
 
     var rows = parsePrintCommand(file);
-    if (rows.length === 0) { alert('Khong tim thay dong du lieu nao trong file.'); return null; }
+    if (rows.length === 0) throw new UserError('Khong tim thay dong du lieu nao trong file.');
 
-    // If the CSV has FORM NỮ rows, ask NAM or NỮ and keep only those rows (NAM = the
-    // rest). Done before Mẫu so the Mẫu choice only lists the chosen form's values.
-    if (hasFemaleForm(rows)) {
-        var female = selectForm();
-        if (female == null) return null; // cancelled
-        rows = filterByForm(rows, female);
-        if (rows.length === 0) { alert('Khong co dong du lieu nao cho form da chon.'); return null; }
-    }
+    // NAM or NỮ: keep only those rows (NAM = the rest). Done before Mẫu so the Mẫu
+    // choice only lists the chosen form's values.
+    var female = choose.form(rows);
+    if (female == null) return null; // cancelled
+    rows = filterByForm(rows, female);
+    if (rows.length === 0) throw new UserError('Khong co dong du lieu nao cho form da chon.');
 
-    // If the CSV mixes several Mẫu, ask which one to print and keep only its rows.
-    // A single distinct value (incl. no Mẫu column / all blank) needs no prompt.
-    var distinct = distinctVariant(rows);
-    if (distinct.length > 1) {
-        var chosen = selectVariant(distinct);
-        if (chosen == null) return null; // cancelled
-        rows = filterByVariant(rows, chosen);
-    }
+    // Which Mẫu to print, when the CSV mixes several: keep only its rows.
+    var chosen = choose.variant(distinctVariant(rows));
+    if (chosen == null) return null; // cancelled
+    rows = filterByVariant(rows, chosen);
     return { sizes: sizes, template: template, rows: rows };
 }
 

@@ -15,6 +15,7 @@
 #include "lib/output_parts.jsx"
 #include "lib/nest_record.jsx"
 #include "lib/nest_page.jsx"
+#include "lib/quantity_print.jsx"
 
 // Step 2 for a quantity order (đơn số lượng): no numbers or names, only how many of
 // each size. Run on the Step-1 masters document (nhay_size.jsx) with a print command
@@ -27,41 +28,12 @@
 
 var SCRIPT_DIR = new File($.fileName).parent.fsName;
 
-// One item per part to print, in print order (size by size; within a size every
-// piece's shirt parts, then every piece's pant parts): { key ({size}_{side}), sz, n
-// (the piece's number within its size), side, label, outline (the Step-1 part's cut
-// outline in sourceDoc), w, h (its visible box, real pt) } — what layoutNest needs.
-function quantityParts(sourceDoc, sizes, counts, scale) {
-    var KINDS = ['SHIRT', 'PANT'], items = [];
-    for (var s = 0; s < sizes.length; s++) {
-        var sz = sizes[s];
-        if (!counts[sz]) continue;
-        for (var t = 0; t < KINDS.length; t++) {
-            var sides = productSides(sourceDoc, KINDS[t], sz);
-            for (var q = 1; q <= counts[sz]; q++) {
-                for (var i = 0; i < sides.length; i++) {
-                    var key = sz + '_' + sides[i];
-                    var outline = requireItem(sourceDoc.pageItems, key + '_OUTLINE', sourceDoc.name);
-                    var vb = outline.visibleBounds;
-                    items.push({ key: key, sz: sz, n: q, side: sides[i], label: sz + '_' + q + '_' + sides[i],
-                                 outline: outline, w: (vb[2] - vb[0]) * scale, h: (vb[1] - vb[3]) * scale });
-                }
-            }
-        }
-    }
-    return items;
-}
-
 function main() {
     var sourceDoc = app.activeDocument; // the Step-1 masters document
-    var scale = sourceDoc.scaleFactor || 1;
-    var run = readPrintRun(sourceDoc, SCRIPT_DIR);
+    var run = readPrintRun(sourceDoc, SCRIPT_DIR, dialogChooser());
     if (!run) return;
 
-    // Count the pieces per size, ignoring any size that was not prepared in Step 1.
-    var items = quantityParts(sourceDoc, run.sizes, quantityBySize(run.rows, run.sizes), scale);
-    if (!items.length) { alert('Khong co don hang nao khop size da chuan bi.'); return; }
-    for (var i = 0; i < items.length; i++) checkFits({ width: items[i].w, height: items[i].h }, items[i].label);
+    var items = quantityPrintParts(sourceDoc, run);
 
     var options = askNestOptions(items);
     if (options === null) return;
@@ -74,5 +46,5 @@ function main() {
 try {
     main();
 } catch (e) {
-    alert('Error: ' + e.message + '\nLine: ' + e.line);
+    alertError(e);
 }

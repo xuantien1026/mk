@@ -1,5 +1,15 @@
 // Print command (CSV) dialogs for nhap_ten_so.jsx. Needs parseOrders (print_command.jsx).
 
+// readPrintRun's choices (print_pages.jsx), asked of the person: the CSV file, then NAM
+// or NỮ only when it has NỮ rows, then the Mẫu only when it mixes several.
+function dialogChooser() {
+    return {
+        file: selectPrintCommandFile,
+        form: function (rows) { return hasFemaleForm(rows) ? selectForm() : false; },
+        variant: function (values) { return values.length > 1 ? selectVariant(values) : values[0]; }
+    };
+}
+
 function selectPrintCommandFile() {
     return File.openDialog('Chọn file lệnh in (CSV)', 'CSV:*.csv,All files:*.*');
 }
