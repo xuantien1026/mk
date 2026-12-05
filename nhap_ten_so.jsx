@@ -8,6 +8,7 @@
 #include "lib/step1_parts.jsx"
 #include "lib/large_canvas.jsx"
 #include "lib/print_pages.jsx"
+#include "lib/named_print.jsx"
 
 // Step 2 for a named order: one shirt / pant per row of the print command (CSV), its
 // name (TEN) and number (SO) filled in. Run on the Step-1 masters
@@ -17,20 +18,11 @@ var SCRIPT_DIR = new File($.fileName).parent.fsName;
 
 function main() {
     var sourceDoc = app.activeDocument; // the Step-1 masters document
-    var run = readPrintRun(sourceDoc, SCRIPT_DIR);
+    var run = readPrintRun(sourceDoc, SCRIPT_DIR, dialogChooser());
     if (!run) return;
 
-    // Group orders by size, ignoring any size that was not prepared in Step 1.
-    var orders = groupOrdersBySize(run.rows, run.sizes);
-    var totalQty = 0;
-    for (var k in orders) totalQty += orders[k].length;
-    if (totalQty === 0) { alert('Khong co don hang nao khop size da chuan bi.'); return; }
-
-    // Checked before building, which is slow, so the design can be fixed first.
-    var missing = missingSo(sourceDoc, run.sizes, orders);
-    if (missing.length > 0 && !confirmMissingSo(missing)) return;
-
-    var built = buildPrintPage(sourceDoc, run.template, run.sizes, orders);
+    var built = runNamedPrint(sourceDoc, run, confirmMissingSo);
+    if (!built) return;
     alert('Hoàn thành! Đã tạo ' + built.sheets + ' tấm in (159cm × 500cm).');
     if (built.squeezed.length > 0) warnSqueezed(built.squeezed);
     if (built.nonDigit.length > 0) warnNonDigit(built.nonDigit);
@@ -85,5 +77,5 @@ function warnParts(title, message, parts) {
 try {
     main();
 } catch (e) {
-    alert('Error: ' + e.message + '\nLine: ' + e.line);
+    alertError(e);
 }

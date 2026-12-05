@@ -39,5 +39,5 @@ function main() {
 try {
     main();
 } catch (e) {
-    alert('Error: ' + e.message + '\nLine: ' + e.line);
+    alertError(e);
 }

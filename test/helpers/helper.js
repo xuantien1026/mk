@@ -105,6 +105,17 @@ function makeSheetEnv() {
     return context;
 }
 
+// Loads a printop job's pure helpers (lib/remote_job.jsx) with what they need, and the
+// print-command dialogs (lib/print_dialogs.jsx: only defined, Window is never touched
+// unless a test calls a dialog).
+function makeRemoteJobEnv() {
+    const context = vm.createContext({});
+    for (const rel of ['lib/utils.jsx', 'lib/print_command.jsx', 'lib/print_dialogs.jsx', 'lib/remote_job.jsx']) {
+        vm.runInContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), context);
+    }
+    return context;
+}
+
 // Build a fake GroupItem wrapping child page items.
 function groupItem(name, children) {
     return { name: name, typename: 'GroupItem', pageItems: children };
@@ -115,4 +126,4 @@ function container(children) {
     return { pageItems: children };
 }
 
-module.exports = { makeEnv, makeDoc, makePrintEnv, makeUtilsEnv, makeSheetEnv, groupItem, container };
+module.exports = { makeEnv, makeDoc, makePrintEnv, makeUtilsEnv, makeSheetEnv, makeRemoteJobEnv, groupItem, container };

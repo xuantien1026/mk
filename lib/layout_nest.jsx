@@ -9,7 +9,8 @@
 // y, rot, data }], evaluations (layouts the nester tried) } like layoutSequential, with data the item and rot (0/180) to turn
 // the part about its center first. recorder (optional, see nest_record.jsx) gets the
 // nester's job and result. options: { timeLimit, shirtsFirst, bySize } (see
-// askNestOptions and nestStages).
+// askNestOptions and nestStages), and optionally onProgress(progress, elapsedMs), called
+// with runNester's onPoll arguments (remote/run_job.jsx relays them to printop).
 function layoutNest(items, scale, root, recorder, options) {
     var timeLimit = options.timeLimit;
     var job = buildNestJob(items, scale, timeLimit);
@@ -34,6 +35,7 @@ function layoutNest(items, scale, root, recorder, options) {
                 line2.text = 'Tốt nhất: ' + p.sheets + ' tấm (' + p.fitness.toFixed(2) + ') — đã thử ' + p.evaluations + ' cách';
             }
             win.update();
+            if (options.onProgress) options.onProgress(p, elapsedMs);
         });
     } finally {
         win.close();
