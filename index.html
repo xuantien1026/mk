@@ -393,6 +393,35 @@ S_SAU_KIEU2    M_SAU_KIEU2    L_SAU_KIEU2    ...</code></pre>
   <p>Script xếp tối ưu tất cả chi tiết cùng một lúc (như <code>xep_toi_uu.jsx</code>), rồi tạo bản in theo cách
     xếp đó — không cần chạy <code>xep_toi_uu.jsx</code> nữa.</p>
 
+  <h2>Chạy bước 2 từ printop</h2>
+
+  <p>Ở khâu TIFF của đơn hàng trên printop, bấm <strong>Chạy trên máy của tôi</strong> để máy tính của bạn tự
+    chạy bước 2 (<code>nhap_ten_so.jsx</code> rồi xếp, hoặc <code>xep_don_so_luong.jsx</code>) với lệnh in của
+    đơn — không cần tải file CSV hay chọn trong hộp thoại. Trang in được lưu vào thư mục
+    <code>Documents\MK</code> và để mở trong Illustrator để kiểm tra; sau đó nộp file TIFF như thường.</p>
+
+  <h3>Kết nối máy (một lần)</h3>
+
+  <ol>
+    <li>Trên printop, vào <em>Tài khoản</em> → <em>Máy chạy Illustrator</em>, đặt tên máy rồi bấm
+      <em>Kết nối máy</em>.</li>
+    <li>Trong thư mục MK, tạo file <code>agent\config.json</code> và dán nội dung printop hiện ra (gồm
+      <code>url</code> và <code>token</code>).</li>
+    <li>Chạy <code>start_agent.vbs</code>. Để tự chạy khi mở máy: bấm <kbd>Win</kbd>+<kbd>R</kbd>, gõ
+      <code>shell:startup</code>, rồi đặt vào thư mục đó một shortcut tới <code>start_agent.vbs</code>.</li>
+  </ol>
+
+  <p>Trên printop, dòng <em>Máy của bạn</em> hiện <strong>● đang kết nối</strong> khi máy sẵn sàng. Nhật ký chạy
+    nằm ở <code>agent\agent.log</code>.</p>
+
+  <h3>Mỗi lần chạy</h3>
+
+  <ul>
+    <li>Mở Illustrator và file kết quả của <code>nhay_size.jsx</code> (file Step 1), để nó là file đang chọn.</li>
+    <li>Không bấm vào Illustrator khi máy đang chạy. Nếu Illustrator đang có hộp thoại mở, lệnh sẽ báo
+      <em>Illustrator đang bận</em> — đóng hộp thoại rồi chạy lại.</li>
+  </ul>
+
 </body>
 
 </html>
