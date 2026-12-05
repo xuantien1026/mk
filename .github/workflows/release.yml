@@ -38,14 +38,16 @@ jobs:
       - name: Stage MK/
         run: |
           npm ci --omit=dev
-          mkdir -p MK/lib MK/nester MK/file_rap MK/remote
-          cp *.jsx index.html MK/
+          mkdir -p MK/lib MK/nester MK/file_rap MK/remote MK/agent
+          cp *.jsx index.html start_agent.vbs MK/
           cp lib/* MK/lib/
           cp remote/*.jsx MK/remote/
+          cp agent/agent.js agent/run_jsx.ps1 MK/agent/
           cp nester/*.js nester/node.exe MK/nester/
           cp -r node_modules MK/
-          # Smoke test: the staged nester loads with its dependencies.
+          # Smoke test: the staged nester and agent load with their dependencies.
           node -e "require(process.argv[1])" "$PWD/MK/nester/index.js"
+          node -e "require(process.argv[1])" "$PWD/MK/agent/agent.js"
           zip -qr MK.zip MK
 
       - name: Publish release

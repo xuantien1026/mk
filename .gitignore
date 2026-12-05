@@ -2,3 +2,5 @@
 node_modules/
 !lib/large_canvas.ai
 debug/
+agent/config.json
+agent/agent.log
