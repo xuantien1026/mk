@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>MK Agent</title>
+  <!-- The mk agent's status page, served by agent/status_server.js. Polls /status;
+       everything shown is set with textContent, never as HTML. -->
+  <style>
+    :root { --accent: #2563eb; --border: #d0d7de; --muted: #656d76; --ok: #1a7f37; --bad: #cf222e; --bg: #f6f8fa; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.5; color: #1f2328;
+           max-width: 860px; margin: 0 auto; padding: 24px 24px 64px; }
+    h1 { font-size: 1.6em; margin: 0 0 4px; }
+    h2 { font-size: 1.05em; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    .card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #8c959f; }
+    .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+    .big { font-weight: 600; font-size: 1.1em; }
+    .muted { color: var(--muted); font-size: .92em; }
+    .bad { color: var(--bad); } .ok { color: var(--ok); }
+    code, pre, textarea { font-family: Consolas, "Courier New", monospace; font-size: .9em; }
+    .path { word-break: break-all; }
+    table { border-collapse: collapse; width: 100%; font-size: .93em; }
+    th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; border-top: 0; }
+    button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: .6; cursor: default; }
+    textarea { width: 100%; height: 110px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+    pre { background: var(--bg); padding: 10px; border-radius: 6px; max-height: 260px; overflow: auto; margin: 0; white-space: pre-wrap; }
+    details > summary { cursor: pointer; color: var(--accent); }
+    ol { margin: 6px 0 10px; padding-left: 22px; }
+    #offline { display: none; background: #fff8c5; border: 1px solid #d4a72c; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <h1>MK Agent</h1>
+  <p class="sub">Chạy bước 2 trong Illustrator trên máy này khi bấm <em>Chạy trên máy của tôi</em> trên printop.
+    <span id="version"></span></p>
+
+  <div id="offline">Agent không chạy — hãy chạy <code>agent_status.vbs</code> trong thư mục MK.</div>
+
+  <div class="card">
+    <h2>Kết nối printop</h2>
+    <div class="row"><span id="conn-dot" class="dot"></span><span id="conn" class="big">…</span></div>
+    <div id="conn-detail" class="muted"></div>
+  </div>
+
+  <div class="card" id="setup-card">
+    <h2 id="setup-title">Cài đặt</h2>
+    <div id="setup-body">
+      <ol>
+        <li>Trên printop, vào <em>Tài khoản</em> → <em>Máy chạy Illustrator</em>, bấm <em>Kết nối máy</em> (hoặc <em>Tạo mã mới</em>).</li>
+        <li>Chép toàn bộ khung printop hiện ra (gồm <code>url</code> và <code>token</code>), dán vào đây rồi bấm <em>Lưu</em>.</li>
+      </ol>
+      <textarea id="config" placeholder='{ "url": "...", "token": "..." }' spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="save" class="primary">Lưu</button>
+        <span id="save-msg" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Lệnh đang chạy</h2>
+    <div id="current" class="muted">Không có — đang chờ lệnh.</div>
+  </div>
+
+  <div class="card">
+    <h2>Illustrator và thư mục lưu</h2>
+    <div id="illustrator" class="muted"></div>
+    <div class="row" style="margin-top:6px">
+      <code id="output-dir" class="path"></code>
+      <button id="open-folder">Mở thư mục</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Lệnh gần đây</h2>
+    <div id="recent-empty" class="muted">Chưa chạy lệnh nào từ lúc mở agent.</div>
+    <table id="recent" hidden>
+      <thead><tr><th>Lúc xong</th><th>Đơn</th><th>Kết quả</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Nhật ký (<code>agent\agent.log</code>)</summary>
+      <pre id="log" style="margin-top:8px"></pre>
+    </details>
+  </div>
+
+<script>
+  'use strict';
+  var KINDS = { named: 'Đơn tên / số', quantity: 'Đơn số lượng' };
+  var $ = function (id) { return document.getElementById(id); };
+  var setupOpenedByUser = false;
+
+  function time(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return d.toLocaleTimeString('vi-VN') + ' ' + d.toLocaleDateString('vi-VN');
+  }
+  function since(iso) { return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000)); }
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text != null) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  // Same wording as printop's order panel (IllustratorJobsHelper#illustrator_job_progress).
+  function progressText(p) {
+    if (!p) return 'Đang mở Illustrator…';
+    if (p.stage === 'building') return 'Đang tạo trang in…';
+    if (p.stage === 'saving') return 'Đang lưu file…';
+    if (p.stage === 'nesting') {
+      var text = 'Đang xếp tối ưu… ' + Math.floor((p.elapsed || 0) / 1000) + 's';
+      if (p.sheets) text += ' — tốt nhất ' + p.sheets + ' tấm, đã thử ' + p.evaluations + ' cách';
+      return text;
+    }
+    return 'Đang chạy…';
+  }
+
+  function render(s) {
+    $('offline').style.display = 'none';
+    $('version').textContent = 'Phiên bản ' + s.version + '.';
+
+    var dot = $('conn-dot');
+    if (!s.configured) {
+      dot.className = 'dot bad'; $('conn').textContent = 'Chưa cài đặt';
+      $('conn-detail').textContent = 'Dán mã của máy từ printop vào ô Cài đặt bên dưới.';
+    } else if (s.connected === null) {
+      dot.className = 'dot'; $('conn').textContent = 'Đang kết nối…';
+      $('conn-detail').textContent = s.url;
+    } else if (s.connected) {
+      dot.className = 'dot ok'; $('conn').textContent = 'Đang kết nối';
+      $('conn-detail').textContent = s.url + ' · trả lời lần cuối ' + since(s.lastContactAt) + ' giây trước';
+    } else {
+      dot.className = 'dot bad'; $('conn').textContent = 'Mất kết nối';
+      $('conn-detail').textContent = s.problem + (s.lastContactAt ? ' (trả lời lần cuối lúc ' + time(s.lastContactAt) + ')' : '');
+    }
+
+    // Setup: open until configured, then folded away under "Đổi mã".
+    if (s.configured) {
+      $('setup-title').textContent = '';
+      if (!$('setup-details')) {
+        var details = el('details'); details.id = 'setup-details';
+        details.appendChild(el('summary', 'Đổi mã của máy (khi tạo mã mới trên printop)'));
+        details.appendChild($('setup-body'));
+        details.addEventListener('toggle', function () { setupOpenedByUser = details.open; });
+        $('setup-card').appendChild(details);
+      }
+    }
+
+    var current = $('current');
+    current.textContent = '';
+    if (s.current) {
+      current.className = '';
+      current.appendChild(el('div', (s.current.orderCode || 'Lệnh #' + s.current.id) + ' · ' +
+                                    (KINDS[s.current.kind] || s.current.kind), 'big'));
+      current.appendChild(el('div', progressText(s.current.progress) + ' (đã chạy ' + since(s.current.startedAt) + ' giây)'));
+    } else {
+      current.className = 'muted';
+      current.textContent = s.configured ? 'Không có — đang chờ lệnh.' : 'Không có.';
+    }
+
+    $('illustrator').textContent = s.illustratorVersion ? 'Illustrator ' + s.illustratorVersion
+      : 'Phiên bản Illustrator hiện sau lệnh đầu tiên. Khi chạy lệnh, Illustrator phải đang mở với file Step 1.';
+    $('output-dir').textContent = s.outputDir;
+
+    var recent = s.recent || [];
+    $('recent-empty').hidden = recent.length > 0;
+    $('recent').hidden = recent.length === 0;
+    var body = $('recent').tBodies[0];
+    body.textContent = '';
+    recent.forEach(function (job) {
+      var tr = document.createElement('tr');
+      tr.appendChild(el('td', time(job.finishedAt)));
+      tr.appendChild(el('td', (job.orderCode || '#' + job.id) + ' · ' + (KINDS[job.kind] || job.kind)));
+      var result = el('td');
+      if (job.ok) {
+        result.appendChild(el('div', '✓ ' + job.sheets + ' tấm in', 'ok'));
+        if (job.outputPath) result.appendChild(el('div', job.outputPath, 'muted path'));
+      } else {
+        result.appendChild(el('div', '✗ ' + (job.error || 'Không chạy được'), 'bad'));
+      }
+      tr.appendChild(result);
+      body.appendChild(tr);
+    });
+
+    var log = $('log');
+    var atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    log.textContent = (s.log || []).join('\n');
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+
+  function refresh() {
+    fetch('/status', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(render)
+      .catch(function () { $('offline').style.display = 'block'; });
+  }
+
+  function post(route, body) {
+    return fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  }
+
+  $('save').addEventListener('click', function () {
+    var button = $('save'), msg = $('save-msg');
+    button.disabled = true; msg.className = 'muted'; msg.textContent = 'Đang lưu…';
+    post('/config', { text: $('config').value })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+      .then(function (r) {
+        if (r.ok) {
+          $('config').value = '';
+          msg.className = 'ok'; msg.textContent = 'Đã lưu. Agent kết nối lại với mã mới (nếu đang chạy lệnh thì sau khi lệnh xong).';
+          refresh();
+        } else {
+          msg.className = 'bad'; msg.textContent = r.json.error;
+        }
+      })
+      .catch(function () { msg.className = 'bad'; msg.textContent = 'Không lưu được — agent có đang chạy không?'; })
+      .then(function () { button.disabled = false; });
+  });
+
+  $('open-folder').addEventListener('click', function () { post('/open-folder'); });
+
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>
