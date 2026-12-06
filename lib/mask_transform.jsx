@@ -21,7 +21,7 @@
 //       Unload the action set. Call once at the end of a run, including on errors.
 //   MaskTransform.stats      { plays } — for tests and diagnostics.
 //
-// Hard-won facts this relies on (each was measured, see tools/test_mask_transform.jsx):
+// Hard-won facts this relies on (each was measured, see test/mask-transform.test.jsx):
 // - Only RECORDED action steps play; hand-written ones load but play as "not currently
 //   available". mask_transform.aia is the recorded Scale step, only numbers swapped.
 //   Its 'delX'/'delY' parameters are an offset from the selection centre: kept at 0.

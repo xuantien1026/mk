@@ -1,8 +1,9 @@
 #target illustrator
 #include "../lib/mask_transform.jsx"
 
-// Automated tests for MaskTransform.resize. Run from File > Scripts with any document
-// open (or none). Everything happens in throw-away documents that are closed without
+// Automated tests for MaskTransform.resize. They need Illustrator, so `npm test`
+// (node --test, which only picks up .js files) doesn't run them: run this file from
+// File > Scripts > Other Script... with any document open (or none). Everything happens in throw-away documents that are closed without
 // saving; open documents only get their selection cleared.
 //
 // The mask test needs test/fixtures/opacity_mask.ai: one item named "GRADIENT MASK"
@@ -13,9 +14,10 @@
 // script's result instead of an alert (used when driving Illustrator from outside).
 
 var MaskTransformTests = (function () {
-    var FIXTURE = File(File($.fileName).parent.parent + '/test/fixtures/opacity_mask.ai');
+    var FIXTURE = File(File($.fileName).parent + '/fixtures/opacity_mask.ai');
     var results = [];
     var docs = [];
+    var tmpFiles = [];
 
     function newDoc() {
         var d = app.documents.add(DocumentColorSpace.CMYK, 4000, 4000);
@@ -27,6 +29,10 @@ var MaskTransformTests = (function () {
             try { docs[i].close(SaveOptions.DONOTSAVECHANGES); } catch (e) {}
         }
         docs = [];
+        for (var j = 0; j < tmpFiles.length; j++) {
+            try { tmpFiles[j].remove(); } catch (e2) {}
+        }
+        tmpFiles = [];
     }
     function assert(cond, msg) { if (!cond) throw new Error(msg); }
     function near(a, b, tol, what) {
@@ -235,8 +241,15 @@ var MaskTransformTests = (function () {
 
     run('opacity mask follows the artwork (fixture)', function () {
         if (!FIXTURE.exists) return 'SKIP';
-        var src = app.open(FIXTURE);
+        // Work on a temporary copy: opening the fixture itself would act on (and then
+        // close, unsaved) the user's own window if they have it open.
+        var tmp = File(Folder.temp + '/_mk_opacity_mask_' + new Date().getTime() + '.ai');
+        assert(FIXTURE.copy(tmp), 'không sao chép được fixture: ' + FIXTURE.error);
+        var src;
+        try { src = app.open(tmp); }
+        finally { if (!src) tmp.remove(); }
         docs.push(src);
+        tmpFiles.push(tmp);
         var item = src.pageItems.getByName('GRADIENT MASK');
         var before = maskRelative(src, item);
         item = MaskTransform.resize(src, item, 130, 80);
