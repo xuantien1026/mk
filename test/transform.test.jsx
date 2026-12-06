@@ -1,7 +1,7 @@
 #target illustrator
-#include "../lib/mask_transform.jsx"
+#include "../lib/transform.jsx"
 
-// Automated tests for MaskTransform.resize. They need Illustrator, so `npm test`
+// Automated tests for Transform.resize. They need Illustrator, so `npm test`
 // (node --test, which only picks up .js files) doesn't run them: run this file from
 // File > Scripts > Other Script... with any document open (or none). Everything happens in throw-away documents that are closed without
 // saving; open documents only get their selection cleared.
@@ -13,7 +13,7 @@
 // Set $.global.MK_TEST_NO_ALERT = true before including to get the report as the
 // script's result instead of an alert (used when driving Illustrator from outside).
 
-var MaskTransformTests = (function () {
+var TransformTests = (function () {
     var FIXTURE = File(File($.fileName).parent + '/fixtures/opacity_mask.ai');
     var results = [];
     var docs = [];
@@ -81,7 +81,7 @@ var MaskTransformTests = (function () {
     run('rectangle 130% x 80%', function () {
         var d = newDoc(), r = rect(d, 1000, 3000, 400, 200);
         var b0 = r.geometricBounds;
-        r = MaskTransform.resize(d, r, 130, 80);
+        r = Transform.resize(d, r, 130, 80);
         expectBounds(r, b0, 130, 80, 'rectangle');
     });
 
@@ -90,7 +90,7 @@ var MaskTransformTests = (function () {
         var a = g.pathItems.rectangle(3000, 1000, 300, 300), b = g.pathItems.ellipse(2900, 1400, 200, 100);
         a.stroked = b.stroked = true; a.strokeWidth = 4; b.strokeWidth = 7;
         var b0 = g.geometricBounds;
-        g = MaskTransform.resize(d, g, 150, 60);
+        g = Transform.resize(d, g, 150, 60);
         expectBounds(g, b0, 150, 60, 'group');
         near(g.pathItems[0].strokeWidth + g.pathItems[1].strokeWidth, 11, 0.001, 'tổng độ dày nét');
     });
@@ -100,7 +100,7 @@ var MaskTransformTests = (function () {
         cp.pathItems.rectangle(3000, 1000, 400, 400);
         var hole = cp.pathItems.rectangle(2900, 1100, 200, 200); hole.reverse = true;
         var b0 = cp.geometricBounds;
-        cp = MaskTransform.resize(d, cp, 77.7, 123.4);
+        cp = Transform.resize(d, cp, 77.7, 123.4);
         expectBounds(cp, b0, 77.7, 123.4, 'compound path');
     });
 
@@ -111,7 +111,7 @@ var MaskTransformTests = (function () {
         clip.move(g, ElementPlacement.PLACEATBEGINNING);
         g.clipped = true;
         var b0 = g.geometricBounds;
-        g = MaskTransform.resize(d, g, 130, 80);
+        g = Transform.resize(d, g, 130, 80);
         expectBounds(g, b0, 130, 80, 'clipped group', [1200, 2850]);   // centre of the clip path
     });
 
@@ -124,7 +124,7 @@ var MaskTransformTests = (function () {
         clip.move(g, ElementPlacement.PLACEATBEGINNING);
         g.clipped = true;
         var b0 = outer.geometricBounds;
-        outer = MaskTransform.resize(d, outer, 125, 90);
+        outer = Transform.resize(d, outer, 125, 90);
         // visible box = clip [1000,3000,1400,2700] ∪ small [1100,2400,1200,2300] → centre (1200, 2650)
         expectBounds(outer, b0, 125, 90, 'outer group', [1200, 2650]);
     });
@@ -133,7 +133,7 @@ var MaskTransformTests = (function () {
         var d = newDoc(), t = d.layers[0].textFrames.add();
         t.contents = 'XL 123'; t.position = [1000, 3000]; t.textRange.characterAttributes.size = 72;
         var b0 = t.geometricBounds, a = t.anchor;
-        t = MaskTransform.resize(d, t, 140, 90);
+        t = Transform.resize(d, t, 140, 90);
         expectBounds(t, b0, 140, 90, 'text', [a[0], a[1]]);
     });
 
@@ -141,7 +141,7 @@ var MaskTransformTests = (function () {
         var d = newDoc(), p = d.layers[0].pathItems.rectangle(3000, 1000, 400, 200);
         var t = d.layers[0].textFrames.areaText(p); t.contents = 'hello world';
         var b0 = t.geometricBounds;
-        t = MaskTransform.resize(d, t, 130, 80);
+        t = Transform.resize(d, t, 130, 80);
         expectBounds(t, b0, 130, 80, 'area text');
     });
 
@@ -150,7 +150,7 @@ var MaskTransformTests = (function () {
         var sib = g.pathItems.rectangle(3000, 1000, 300, 300); sib.name = 'SIB';
         var kid = g.pathItems.rectangle(3000, 1500, 300, 300); kid.name = 'KID';
         var sb = sib.geometricBounds, kb = kid.geometricBounds;
-        kid = MaskTransform.resize(d, kid, 50, 200);
+        kid = Transform.resize(d, kid, 50, 200);
         expectBounds(kid, kb, 50, 200, 'child');
         assert(kid.parent.typename === 'GroupItem', 'child phải còn trong group');
         sameBounds(d.layers[0].groupItems[0].pageItems.getByName('SIB'), sb, 'sibling');
@@ -162,8 +162,8 @@ var MaskTransformTests = (function () {
         var twin = rect(d, 2000, 3000, 200, 200, 'PART');
         var anon = rect(d, 1000, 2000, 200, 200);
         var tb = twin.geometricBounds, ab = a.geometricBounds;
-        a = MaskTransform.resize(d, a, 120, 120);
-        anon = MaskTransform.resize(d, anon, 120, 120);
+        a = Transform.resize(d, a, 120, 120);
+        anon = Transform.resize(d, anon, 120, 120);
         assert(a.name === 'PART', 'tên phải được giữ: "' + a.name + '"');
         assert(anon.name === '', 'đối tượng không tên phải giữ không tên: "' + anon.name + '"');
         expectBounds(a, ab, 120, 120, 'named');
@@ -175,7 +175,7 @@ var MaskTransformTests = (function () {
         o.selected = true;
         var d = newDoc(), r = rect(d, 1000, 3000, 300, 300);
         var b0 = r.geometricBounds;
-        r = MaskTransform.resize(d, r, 110, 90);
+        r = Transform.resize(d, r, 110, 90);
         expectBounds(r, b0, 110, 90, 'rectangle');
     });
 
@@ -183,44 +183,44 @@ var MaskTransformTests = (function () {
         var d = newDoc();
         var a = rect(d, 1000, 3000, 200, 200); a.locked = true;
         var ab = a.geometricBounds;
-        expectThrow(function () { MaskTransform.resize(d, a, 120, 120); }, /khoá/, 'locked item');
+        expectThrow(function () { Transform.resize(d, a, 120, 120); }, /khoá/, 'locked item');
         a.locked = false; sameBounds(a, ab, 'locked item');
         var h = rect(d, 1500, 3000, 200, 200); h.hidden = true;
-        expectThrow(function () { MaskTransform.resize(d, h, 120, 120); }, /ẩn/, 'hidden item');
+        expectThrow(function () { Transform.resize(d, h, 120, 120); }, /ẩn/, 'hidden item');
         var L = d.layers.add(), lr = L.pathItems.rectangle(2000, 1000, 200, 200), lb = lr.geometricBounds;
         L.locked = true;
-        expectThrow(function () { MaskTransform.resize(d, lr, 120, 120); }, /layer.*khoá/, 'locked layer');
+        expectThrow(function () { Transform.resize(d, lr, 120, 120); }, /layer.*khoá/, 'locked layer');
         L.locked = false; sameBounds(lr, lb, 'item on locked layer');
         var g = d.layers[0].groupItems.add(), gk = g.pathItems.rectangle(1500, 2000, 200, 200);
         g.locked = true;
-        expectThrow(function () { MaskTransform.resize(d, gk, 120, 120); }, /khoá/, 'locked group');
+        expectThrow(function () { Transform.resize(d, gk, 120, 120); }, /khoá/, 'locked group');
     });
 
     run('rejects: invalid scale', function () {
         var d = newDoc(), r = rect(d, 1000, 3000, 200, 200), b0 = r.geometricBounds;
         var bad = [[0, 100], [100, -50], [NaN, 100], [100, Infinity], ['120', 100]];
         for (var i = 0; i < bad.length; i++) {
-            expectThrow(function () { MaskTransform.resize(d, r, bad[i][0], bad[i][1]); }, /tỉ lệ/, 'scale ' + bad[i]);
+            expectThrow(function () { Transform.resize(d, r, bad[i][0], bad[i][1]); }, /tỉ lệ/, 'scale ' + bad[i]);
         }
         sameBounds(r, b0, 'rectangle');
     });
 
     run('rejects: result would leave the canvas', function () {
         var d = newDoc(), r = rect(d, 9000, 2100, 2000, 200), b0 = r.geometricBounds;   // right edge near the canvas edge
-        expectThrow(function () { MaskTransform.resize(d, r, 300, 100); }, /canvas/, 'grow past edge');
+        expectThrow(function () { Transform.resize(d, r, 300, 100); }, /canvas/, 'grow past edge');
         sameBounds(r, b0, 'rectangle');
     });
 
     run('100% x 100% is a no-op without playing', function () {
-        var d = newDoc(), r = rect(d, 1000, 3000, 200, 200), b0 = r.geometricBounds, p = MaskTransform.stats.plays;
-        var out = MaskTransform.resize(d, r, 100, 100);
-        assert(MaskTransform.stats.plays === p, 'không được chạy action');
+        var d = newDoc(), r = rect(d, 1000, 3000, 200, 200), b0 = r.geometricBounds, p = Transform.stats.plays;
+        var out = Transform.resize(d, r, 100, 100);
+        assert(Transform.stats.plays === p, 'không được chạy action');
         sameBounds(out, b0, 'rectangle');
     });
 
     run('extreme scales: 5% and 1000%', function () {
         var d = newDoc(), r = rect(d, 1500, 2500, 300, 200), b0 = r.geometricBounds;
-        r = MaskTransform.resize(d, r, 5, 1000);
+        r = Transform.resize(d, r, 5, 1000);
         expectBounds(r, b0, 5, 1000, 'rectangle');
     });
 
@@ -232,7 +232,7 @@ var MaskTransformTests = (function () {
         for (i = 0; i < 6; i++) {
             for (k = 0; k < 5; k++) {
                 var it = d.layers[0].pageItems.getByName(names[k]), b0 = it.geometricBounds, s = i % 2 ? 80 : 125;
-                it = MaskTransform.resize(d, it, s, 100 * 100 / s);
+                it = Transform.resize(d, it, s, 100 * 100 / s);
                 expectBounds(it, b0, s, 100 * 100 / s, names[k] + ' lần ' + (i + 1));
             }
         }
@@ -252,7 +252,7 @@ var MaskTransformTests = (function () {
         tmpFiles.push(tmp);
         var item = src.pageItems.getByName('GRADIENT MASK');
         var before = maskRelative(src, item);
-        item = MaskTransform.resize(src, item, 130, 80);
+        item = Transform.resize(src, item, 130, 80);
         var after = maskRelative(src, item);
         near(after.x, before.x * 1.3, 0.1, 'mask x');
         near(after.y, before.y * 0.8, 0.1, 'mask y');
@@ -275,7 +275,7 @@ var MaskTransformTests = (function () {
         return { x: +r[1], y: +r[2], w: +r[3], h: +r[4] };
     }
 
-    MaskTransform.cleanup();
+    Transform.cleanup();
 
     var pass = 0, fail = 0, skip = 0, lines = [];
     for (var i = 0; i < results.length; i++) {
@@ -283,7 +283,7 @@ var MaskTransformTests = (function () {
         if (r.status === 'PASS') pass++; else if (r.status === 'FAIL') fail++; else skip++;
         lines.push(r.status + '  ' + r.name + (r.msg ? '  —  ' + r.msg : ''));
     }
-    return 'MaskTransform.resize: ' + pass + ' PASS, ' + fail + ' FAIL, ' + skip + ' SKIP\n\n' + lines.join('\n');
+    return 'Transform.resize: ' + pass + ' PASS, ' + fail + ' FAIL, ' + skip + ' SKIP\n\n' + lines.join('\n');
 })();
 
-if ($.global.MK_TEST_NO_ALERT) MaskTransformTests; else alert(MaskTransformTests);
+if ($.global.MK_TEST_NO_ALERT) TransformTests; else alert(TransformTests);

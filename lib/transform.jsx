@@ -1,13 +1,15 @@
-// mask_transform.jsx — transform an item so that its OPACITY MASK follows.
+// transform.jsx — transform primitives that behave exactly like Illustrator's own
+// Object > Transform commands, so EVERYTHING attached to an item follows it.
 //
-// Illustrator's scripting DOM never transforms opacity-mask art: resize(), transform(),
-// translate(), .position =, resizing a wrapper group and the Transform live effect all
-// change the artwork and leave the mask stranded (verified by exporting to SVG — the DOM
-// cannot even see the mask). Only a UI-level transform carries it, and a script can
-// trigger one only by playing an Action.
+// Why not the DOM's resize()/transform()/translate()/.position =: they skip artwork
+// the DOM can't see. Opacity masks are the known case — the art changes and the mask
+// stays behind (verified by SVG export). A UI-level transform carries everything, and
+// a script can trigger one only by playing an Action. Each primitive does that, checks
+// its inputs first and verifies its result after, so a call either does exactly what
+// it says or throws.
 //
 // Public surface:
-//   MaskTransform.resize(doc, item, sx, sy)
+//   Transform.resize(doc, item, sx, sy)
 //       Scale by sx% horizontally and sy% vertically, stroke widths untouched (like
 //       resize(..., changeLineWidths = false)), about the point Illustrator's own Scale
 //       uses: the centre of the item's visible box — for a clipped group that is the
@@ -17,13 +19,13 @@
 //       dead after the action plays. Throws — with the document unchanged — on bad
 //       input, a locked/hidden item, or a result that would leave the canvas; throws
 //       if the measured result isn't the expected one.
-//   MaskTransform.cleanup()
+//   Transform.cleanup()
 //       Unload the action set. Call once at the end of a run, including on errors.
-//   MaskTransform.stats      { plays } — for tests and diagnostics.
+//   Transform.stats      { plays } — for tests and diagnostics.
 //
-// Hard-won facts this relies on (each was measured, see test/mask-transform.test.jsx):
+// Hard-won facts this relies on (each was measured, see test/transform.test.jsx):
 // - Only RECORDED action steps play; hand-written ones load but play as "not currently
-//   available". mask_transform.aia is the recorded Scale step, only numbers swapped.
+//   available". transform.aia is the recorded Scale step, only numbers swapped.
 //   Its 'delX'/'delY' parameters are an offset from the selection centre: kept at 0.
 // - app.doScript does NOT throw when a step can't run (it shows a dialog and does
 //   nothing), so every call is verified by measuring the result.
@@ -41,8 +43,8 @@
 // - Repeated load/unload can wear out the action engine for the session: one set name,
 //   unload only right before the next load, never right after a play.
 
-var MaskTransform = (function () {
-    var SET_NAME  = 'MK_MASK_TRANSFORM';
+var Transform = (function () {
+    var SET_NAME  = 'MK_TRANSFORM';
     var TOLERANCE = 0.05;   // pt
     var stats     = { plays: 0 };
     var canvasCache = {};   // doc.name -> [left, top, right, bottom] where bounds are truthful
@@ -51,12 +53,12 @@ var MaskTransform = (function () {
     var actionTemplate = null;
 
     function fail(msg) {
-        throw new Error('MaskTransform: ' + msg);
+        throw new Error('Transform: ' + msg);
     }
 
     function readTemplate() {
         if (actionTemplate) return actionTemplate;
-        var f = File(libFolder + '/mask_transform.aia');
+        var f = File(libFolder + '/transform.aia');
         if (!f.exists) fail('không tìm thấy file action:\n' + f.fsName);
         f.encoding = 'UTF-8';
         f.open('r');
@@ -253,7 +255,7 @@ var MaskTransform = (function () {
         if (!inside(want, box))   fail('sau khi đổi kích thước, ' + describe(item) + ' sẽ vượt ra ngoài canvas.\n' + fmt(want));
 
         var original = item.name;
-        var tag = '__MK_MT_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+        var tag = '__MK_TR_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
         var live = null;
         try {
             item.name = tag;
