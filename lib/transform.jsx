@@ -10,8 +10,9 @@
 //
 // Public surface:
 //   Transform.resize(doc, item, sx, sy)
-//       Scale by sx% horizontally and sy% vertically, stroke widths untouched (like
-//       resize(..., changeLineWidths = false)), about the point Illustrator's own Scale
+//       Scale by sx% horizontally and sy% vertically — gradients and pattern fills scale
+//       with the art, stroke widths stay untouched (same as the DOM's resize(sx, sy,
+//       true, true, true, true, false)) — about the point Illustrator's own Scale
 //       uses: the centre of the item's visible box — for a clipped group that is the
 //       clip path, not geometricBounds — or, for point text, its anchor. Size is exact;
 //       read the new position from the returned item.
@@ -19,9 +20,15 @@
 //       dead after the action plays. Throws — with the document unchanged — on bad
 //       input, a locked/hidden item, or a result that would leave the canvas; throws
 //       if the measured result isn't the expected one.
+//   Transform.move(doc, item, dx, dy)
+//       Move by dx, dy points (+dy = up, like the DOM). Pattern fills move with the
+//       item, exactly as with `.position =`. Returns the LIVE reference; same checks
+//       and guarantees as resize.
 //   Transform.cleanup()
 //       Unload the action set. Call once at the end of a run, including on errors.
 //   Transform.stats      { plays } — for tests and diagnostics.
+//   Transform.canvasBox(doc)   [left, top, right, bottom] the primitives keep items
+//                        inside (the canvas, less a little slack) — for diagnostics.
 //
 // Hard-won facts this relies on (each was measured, see test/transform.test.jsx):
 // - Only RECORDED action steps play; hand-written ones load but play as "not currently
@@ -50,21 +57,21 @@ var Transform = (function () {
     var canvasCache = {};   // doc.name -> [left, top, right, bottom] where bounds are truthful
 
     var libFolder = File($.fileName).parent;
-    var actionTemplate = null;
+    var templates = {};     // kind ('scale' | 'move') -> text of transform_<kind>.aia
 
     function fail(msg) {
         throw new Error('Transform: ' + msg);
     }
 
-    function readTemplate() {
-        if (actionTemplate) return actionTemplate;
-        var f = File(libFolder + '/transform.aia');
+    function readTemplate(kind) {
+        if (templates.hasOwnProperty(kind)) return templates[kind];
+        var f = File(libFolder + '/transform_' + kind + '.aia');
         if (!f.exists) fail('không tìm thấy file action:\n' + f.fsName);
         f.encoding = 'UTF-8';
         f.open('r');
-        actionTemplate = f.read();
+        templates[kind] = f.read();
         f.close();
-        return actionTemplate;
+        return templates[kind];
     }
 
     // Name fields are stored as `[ <byte count>\n<hex>\n]` (ASCII names only).
@@ -83,12 +90,20 @@ var Transform = (function () {
         return Number(v).toFixed(6);
     }
 
-    function scaleAction(index, name, sx, sy) {
-        var values = { ACTION_INDEX: String(index), ACTION_NAME: nameField(name), SCALE_H: real(sx), SCALE_V: real(sy) };
-        return readTemplate().replace(/\{\{(\w+)\}\}/g, function (whole, key) {
+    function fill(kind, values) {
+        return readTemplate(kind).replace(/\{\{(\w+)\}\}/g, function (whole, key) {
             if (!values.hasOwnProperty(key)) fail('placeholder không xác định: ' + whole);
             return values[key];
         });
+    }
+
+    function scaleAction(index, name, sx, sy) {
+        return fill('scale', { ACTION_INDEX: String(index), ACTION_NAME: nameField(name), SCALE_H: real(sx), SCALE_V: real(sy) });
+    }
+
+    // +dy = up, same as the DOM's coordinates.
+    function moveAction(index, name, dx, dy) {
+        return fill('move', { ACTION_INDEX: String(index), ACTION_NAME: nameField(name), MOVE_H: real(dx), MOVE_V: real(dy) });
     }
 
     function loadSet(actions) {
@@ -126,11 +141,22 @@ var Transform = (function () {
         }
     }
 
-    // Measure where bounds stop being truthful: walk a 10pt probe square out from the
-    // first artboard's centre (binary search) until its reported bounds disagree with
-    // where it was put. Uses a temporary layer so locked layers don't matter.
+    // The canvas (drawing area): a CANVAS_SIZE square, centred where the first artboard
+    // was when the document was created — which the script can't read. Illustrator's own
+    // transforms refuse to put any object completely past it ("…would make some objects
+    // fall completely off the drawing area"); the DOM doesn't, but past the right and
+    // bottom edges it reports clamped bounds. Only those two edges can be found from a
+    // script, so they are measured — a 10pt probe square walked out from the artboard's
+    // centre (binary search) until its bounds disagree with where it was put — and the
+    // left and top edges are derived from the fixed size. (Measured on 4000pt and
+    // 16299pt documents: the DOM accepts any left/top position, so probing those sides
+    // finds nothing.) Uses a temporary layer so locked layers don't matter.
+    var CANVAS_SIZE = 16383;   // pt, 227.54 in — non-Large-Canvas documents
+    //
+    // Cached per document name, but names get reused (a new "Untitled-2" after the old
+    // one closed), so a cached entry is re-checked on every use — 4 probe squares, just
+    // inside and just outside each measured edge — and measured again if it's wrong.
     function canvasBox(doc) {
-        if (canvasCache.hasOwnProperty(doc.name)) return canvasCache[doc.name];
         var ab = doc.artboards[0].artboardRect;
         var cx = (ab[0] + ab[2]) / 2, cy = (ab[1] + ab[3]) / 2;
         var layer = doc.layers.add();
@@ -151,15 +177,24 @@ var Transform = (function () {
             }
             return lo;
         }
+        // `right`/`bottom` are the furthest probe CENTRES whose bounds are truthful (1pt
+        // precision), so the edge lies within 2pt beyond them.
+        function stillValid(e) {
+            return truthful(e.right, cy) && !truthful(e.right + 2, cy)
+                && truthful(cx, e.bottom) && !truthful(cx, e.bottom - 2);
+        }
+        var edges;
         try {
-            var box = [cx - reach(-1, 0), cy + reach(0, 1), cx + reach(1, 0), cy - reach(0, -1)];
+            edges = canvasCache.hasOwnProperty(doc.name) ? canvasCache[doc.name] : null;
+            if (!edges || !stillValid(edges)) {
+                edges = { right: cx + reach(1, 0), bottom: cy - reach(0, -1) };
+                canvasCache[doc.name] = edges;
+            }
         } finally {
             layer.remove();
         }
-        // 5pt of the probe square + a little slack
-        box = [box[0] + 10, box[1] - 10, box[2] - 10, box[3] + 10];
-        canvasCache[doc.name] = box;
-        return box;
+        // 5pt of the probe square + a little slack on every side
+        return [edges.right - CANVAS_SIZE + 10, edges.bottom + CANVAS_SIZE - 10, edges.right - 10, edges.bottom + 10];
     }
 
     // ------------------------------------------------------------------ origin
@@ -216,6 +251,23 @@ var Transform = (function () {
         return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
     }
 
+    // Pattern fills/strokes: the Scale step follows the user's "Transform Pattern Tiles"
+    // preference (off by default — no scripting key found for it), so patterns would
+    // stay unscaled. Scale ONLY the patterns with the DOM, about the same origin: with
+    // changePositions = false no object moves, so nothing (a mask) can be left behind.
+    // Result matches resize(..., changeFillPatterns = true) exactly, offsets included.
+    function scalePatterns(item, o, sx, sy) {
+        var m = app.getTranslationMatrix(-o[0], -o[1]);
+        m = app.concatenateScaleMatrix(m, sx, sy);
+        m = app.concatenateTranslationMatrix(m, o[0], o[1]);
+        item.transform(m, false, true, false, true, 1, Transformation.DOCUMENTORIGIN);
+    }
+
+    // Same for the Move step: shift ONLY the patterns, objects stay put.
+    function movePatterns(item, dx, dy) {
+        item.translate(dx, dy, false, true, false, true);
+    }
+
     // Where geometricBounds `b` lands when scaled sx% / sy% about `o`.
     function scaled(b, o, sx, sy) {
         var s = sx / 100, t = sy / 100;
@@ -239,27 +291,33 @@ var Transform = (function () {
         }
     }
 
-    function resize(doc, item, sx, sy) {
-        if (typeof sx !== 'number' || typeof sy !== 'number' || !isFinite(sx) || !isFinite(sy) || sx <= 0 || sy <= 0) {
-            fail('tỉ lệ không hợp lệ: ' + sx + ' x ' + sy + ' (phải là số dương).');
+    function checkNumbers(a, b, what) {
+        if (typeof a !== 'number' || typeof b !== 'number' || !isFinite(a) || !isFinite(b)) {
+            fail(what + ' không hợp lệ: ' + a + ', ' + b + ' (phải là số).');
         }
+    }
+
+    // Checks shared by every primitive, all made BEFORE anything changes: document kind,
+    // the item can be selected, and both where it is and where it will be are inside
+    // the canvas (beyond it bounds are clamped, so the result couldn't be verified).
+    function checkPlayable(doc, item, want, verb) {
         if (doc.scaleFactor !== 1) fail('chưa hỗ trợ tài liệu Large Canvas (scaleFactor=' + doc.scaleFactor + ').');
         checkSelectable(item);
-        if (sx === 100 && sy === 100) return item;
-
-        var before = item.geometricBounds;               // [left, top, right, bottom]
-        var want   = scaled(before, scaleOrigin(item), sx, sy);
-
-        var box = canvasBox(doc);
+        var box = canvasBox(doc), before = item.geometricBounds;
         if (!inside(before, box)) fail(describe(item) + ' nằm ngoài vùng canvas, không đo được kích thước.\n' + fmt(before));
-        if (!inside(want, box))   fail('sau khi đổi kích thước, ' + describe(item) + ' sẽ vượt ra ngoài canvas.\n' + fmt(want));
+        if (!inside(want, box))   fail('sau khi ' + verb + ', ' + describe(item) + ' sẽ vượt ra ngoài canvas.\n' + fmt(want));
+    }
 
+    // Load `actions` as the one set, select `item` alone, play `names` in order, then
+    // find the item again and check its geometricBounds against `want`. Returns the
+    // live reference. The item's name is restored whatever happens.
+    function play(doc, item, actions, names, want) {
         var original = item.name;
         var tag = '__MK_TR_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
         var live = null;
         try {
             item.name = tag;
-            loadSet([scaleAction(1, 'NOOP', 100, 100), scaleAction(2, 'RESIZE', sx, sy)]);
+            loadSet(actions);
 
             clearAllSelections();
             app.activeDocument = doc;
@@ -269,11 +327,11 @@ var Transform = (function () {
             if (!doc.selection || doc.selection.length !== 1) {
                 fail('không chọn được ' + describe(item) + ' để chạy action.');
             }
-            app.doScript('NOOP', SET_NAME);     // refreshes the transform origin
-            app.redraw();
-            app.doScript('RESIZE', SET_NAME);
+            for (var n = 0; n < names.length; n++) {
+                app.doScript(names[n], SET_NAME);
+                app.redraw();
+            }
             stats.plays++;
-            app.redraw();
             doc.selection = null;
             app.redraw();                       // refresh doc.pageItems before the lookup
 
@@ -294,10 +352,40 @@ var Transform = (function () {
         }
     }
 
+    function resize(doc, item, sx, sy) {
+        checkNumbers(sx, sy, 'tỉ lệ');
+        if (sx <= 0 || sy <= 0) fail('tỉ lệ không hợp lệ: ' + sx + ' x ' + sy + ' (phải là số dương).');
+        if (sx === 100 && sy === 100) { checkSelectable(item); return item; }
+
+        var origin = scaleOrigin(item);
+        var want   = scaled(item.geometricBounds, origin, sx, sy);
+        checkPlayable(doc, item, want, 'đổi kích thước');
+
+        // NOOP first: a Scale played after a selection change otherwise scales about
+        // the PREVIOUS selection's centre.
+        var live = play(doc, item, [scaleAction(1, 'NOOP', 100, 100), scaleAction(2, 'RESIZE', sx, sy)],
+                        ['NOOP', 'RESIZE'], want);
+        scalePatterns(live, origin, sx, sy);
+        return live;
+    }
+
+    function move(doc, item, dx, dy) {
+        checkNumbers(dx, dy, 'khoảng di chuyển');
+        if (dx === 0 && dy === 0) { checkSelectable(item); return item; }
+
+        var b = item.geometricBounds;
+        var want = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy];
+        checkPlayable(doc, item, want, 'di chuyển');
+
+        var live = play(doc, item, [moveAction(1, 'MOVE', dx, dy)], ['MOVE'], want);
+        movePatterns(live, dx, dy);
+        return live;
+    }
+
     function cleanup() {
         try { app.unloadAction(SET_NAME, ''); } catch (e) {}
         canvasCache = {};
     }
 
-    return { resize: resize, cleanup: cleanup, stats: stats };
+    return { resize: resize, move: move, cleanup: cleanup, stats: stats, canvasBox: canvasBox };
 })();

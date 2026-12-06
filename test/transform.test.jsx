@@ -1,7 +1,7 @@
 #target illustrator
 #include "../lib/transform.jsx"
 
-// Automated tests for Transform.resize. They need Illustrator, so `npm test`
+// Automated tests for the Transform primitives (lib/transform.jsx). They need Illustrator, so `npm test`
 // (node --test, which only picks up .js files) doesn't run them: run this file from
 // File > Scripts > Other Script... with any document open (or none). Everything happens in throw-away documents that are closed without
 // saving; open documents only get their selection cleared.
@@ -11,7 +11,8 @@
 // file that test is reported as SKIP.
 //
 // Set $.global.MK_TEST_NO_ALERT = true before including to get the report as the
-// script's result instead of an alert (used when driving Illustrator from outside).
+// script's result instead of an alert (used when driving Illustrator from outside),
+// and $.global.MK_TEST_SKIP_FIXTURE = true to skip the slow fixture tests.
 
 var TransformTests = (function () {
     var FIXTURE = File(File($.fileName).parent + '/fixtures/opacity_mask.ai');
@@ -93,6 +94,42 @@ var TransformTests = (function () {
         g = Transform.resize(d, g, 150, 60);
         expectBounds(g, b0, 150, 60, 'group');
         near(g.pathItems[0].strokeWidth + g.pathItems[1].strokeWidth, 11, 0.001, 'tổng độ dày nét');
+    });
+
+    // Fills must come out exactly as the DOM's resize(sx, sy, true, true, true, true,
+    // false) left them — that's what nhay_size relied on before. Compared on a twin.
+    function fillMatrix(it) {
+        var x = it.fillColor.matrix;
+        return [x.mValueA, x.mValueB, x.mValueC, x.mValueD, x.mValueTX, x.mValueTY];
+    }
+    function sameFill(a, b, what) {
+        var ma = fillMatrix(a), mb = fillMatrix(b);
+        for (var i = 0; i < 6; i++) near(ma[i], mb[i], 0.001, what + ' matrix[' + i + ']');
+    }
+    function fillTwins(d, color) {
+        var a = rect(d, 1000, 3000, 400, 300); a.fillColor = color;
+        var b = rect(d, 1000, 3000, 400, 300); b.fillColor = color;   // same spot: no move needed
+        return [a, b];
+    }
+
+    run('pattern fill scales like the DOM resize', function () {
+        var d = newDoc(), pat = null;
+        for (var i = 0; i < d.swatches.length; i++) if (d.swatches[i].color.typename === 'PatternColor') { pat = d.swatches[i].color; break; }
+        assert(pat, 'tài liệu mới không có mẫu pattern');
+        var t = fillTwins(d, pat);
+        t[1].resize(130, 80, true, true, true, true, false, Transformation.CENTER);
+        t[0] = Transform.resize(d, t[0], 130, 80);
+        sameFill(t[0], t[1], 'pattern');
+    });
+
+    run('gradient fill scales like the DOM resize', function () {
+        var d = newDoc(), gr = d.gradients.add();
+        gr.type = GradientType.LINEAR;
+        var gc = new GradientColor(); gc.gradient = gr; gc.angle = 30;
+        var t = fillTwins(d, gc);
+        t[1].resize(130, 80, true, true, true, true, false, Transformation.CENTER);
+        t[0] = Transform.resize(d, t[0], 130, 80);
+        sameFill(t[0], t[1], 'gradient');
     });
 
     run('compound path', function () {
@@ -239,10 +276,125 @@ var TransformTests = (function () {
         return ((new Date().getTime() - t0) / 30000).toFixed(2) + 's / lần';
     });
 
-    run('opacity mask follows the artwork (fixture)', function () {
-        if (!FIXTURE.exists) return 'SKIP';
-        // Work on a temporary copy: opening the fixture itself would act on (and then
-        // close, unsaved) the user's own window if they have it open.
+    // ------------------------------------------------------------------ move
+
+    function expectMoved(item, before, dx, dy, what) {
+        var b = item.geometricBounds;
+        near(b[0], before[0] + dx, 0.05, what + ' trái');
+        near(b[1], before[1] + dy, 0.05, what + ' trên');
+        near(b[2], before[2] + dx, 0.05, what + ' phải');
+        near(b[3], before[3] + dy, 0.05, what + ' dưới');
+    }
+
+    run('move: rectangle, group, clipped group, point text', function () {
+        var d = newDoc(), items = [], i;
+        items.push(rect(d, 500, 3500, 300, 200));
+        var g = d.layers[0].groupItems.add();
+        g.pathItems.rectangle(3500, 1200, 200, 200); g.pathItems.ellipse(3400, 1500, 100, 300);
+        items.push(g);
+        var cg = d.layers[0].groupItems.add();
+        cg.pathItems.rectangle(2500, 300, 1500, 1000);
+        var clip = cg.pathItems.rectangle(2200, 600, 400, 300);
+        clip.move(cg, ElementPlacement.PLACEATBEGINNING); cg.clipped = true;
+        items.push(cg);
+        var t = d.layers[0].textFrames.add();
+        t.contents = 'SO 12'; t.textRange.characterAttributes.size = 90; t.position = [2500, 1500];
+        items.push(t);
+        for (i = 0; i < items.length; i++) {
+            var b0 = items[i].geometricBounds;
+            var live = Transform.move(d, items[i], 123.45, -67.8);
+            expectMoved(live, b0, 123.45, -67.8, items[i].typename);
+        }
+    });
+
+    run('move: pattern fill moves like .position =', function () {
+        var d = newDoc(), pat = null;
+        for (var i = 0; i < d.swatches.length; i++) if (d.swatches[i].color.typename === 'PatternColor') { pat = d.swatches[i].color; break; }
+        assert(pat, 'tài liệu mới không có mẫu pattern');
+        var t = fillTwins(d, pat);
+        t[1].position = [t[1].position[0] + 250, t[1].position[1] - 120];
+        t[0] = Transform.move(d, t[0], 250, -120);
+        sameFill(t[0], t[1], 'pattern');
+        sameBounds(t[0], t[1].geometricBounds, 'vị trí');
+    });
+
+    run('move: rejects invalid distance, off-canvas target, locked item', function () {
+        var d = newDoc(), r = rect(d, 1000, 3000, 200, 200), b0 = r.geometricBounds;
+        var bad = [[NaN, 0], [0, Infinity], ['10', 0]];
+        for (var i = 0; i < bad.length; i++) {
+            expectThrow(function () { Transform.move(d, r, bad[i][0], bad[i][1]); }, /khoảng di chuyển/, 'move ' + bad[i]);
+        }
+        expectThrow(function () { Transform.move(d, r, 20000, 0); }, /canvas/, 'past the edge');
+        r.locked = true;
+        expectThrow(function () { Transform.move(d, r, 10, 10); }, /khoá/, 'locked');
+        r.locked = false;
+        sameBounds(r, b0, 'rectangle');
+    });
+
+    // The nhay_size failure of 2026-12-06: in the 575cm output document the canvas
+    // reaches only ~42pt past the artboard. A clipped group whose HIDDEN art overflows
+    // its clip, moved so the hidden art crosses the top edge, made Illustrator's Move
+    // refuse with a dialog. Transform must refuse first, with its own error, and leave
+    // the item where it was. Same for the left edge, which the DOM can't detect either.
+    run('move: refuses to push hidden art past the canvas (575cm document)', function () {
+        var W = 575 * 10 * 2.83465, d = app.documents.add(DocumentColorSpace.CMYK, W, W);
+        docs.push(d);
+        d.artboards[0].artboardRect = [0, W, W, 0];
+        var g = d.layers[0].groupItems.add();
+        g.pathItems.rectangle(14539, 13311, 1170, 1934);              // art, 98pt above the clip
+        var clip = g.pathItems.rectangle(14441, 13334, 1124, 1786);
+        clip.move(g, ElementPlacement.PLACEATBEGINNING);
+        g.clipped = true;
+        var b0 = g.geometricBounds;
+        // clip top → W - 2 (inside the artboard), hidden art top → W + 96 (past the canvas)
+        expectThrow(function () { Transform.move(d, g, -10178, W - 2 - 14441); }, /canvas/, 'top edge');
+        expectThrow(function () { Transform.move(d, g, -13500, 0); }, /canvas/, 'left edge');
+        sameBounds(g, b0, 'group');
+        // With nhay_size's 10cm margin the same part moves fine.
+        g = Transform.move(d, g, -10178, W - 283.465 - 14441);
+        expectMoved(g, b0, -10178, W - 283.465 - 14441, 'group');
+    });
+
+    run('canvas: measured per document, even when a name is reused', function () {
+        var a = newDoc(), boxA = Transform.canvasBox(a), nameA = a.name;   // 4000pt doc
+        closeDocs();
+        var W = 575 * 10 * 2.83465, b = app.documents.add(DocumentColorSpace.CMYK, W, W);
+        docs.push(b);
+        var boxB = Transform.canvasBox(b);
+        near(boxA[2] - boxA[0], 16363, 0.5, 'chiều rộng canvas (A)');
+        near(boxB[2] - boxB[0], 16363, 0.5, 'chiều rộng canvas (B)');
+        assert(Math.abs(boxB[2] - boxA[2]) > 1000, 'canvas B phải khác canvas A (tên: ' + nameA + ' → ' + b.name + ')');
+        near((boxB[0] + boxB[2]) / 2, W / 2, 6, 'tâm canvas B');           // centred on the artboard
+    });
+
+    run('move: 0, 0 is a no-op without playing', function () {
+        var d = newDoc(), r = rect(d, 1000, 3000, 200, 200), b0 = r.geometricBounds, p = Transform.stats.plays;
+        var out = Transform.move(d, r, 0, 0);
+        assert(Transform.stats.plays === p, 'không được chạy action');
+        sameBounds(out, b0, 'rectangle');
+    });
+
+    run('move: stability, 30 moves across 5 items', function () {
+        var d = newDoc(), i, k;
+        for (k = 0; k < 5; k++) rect(d, 300 + k * 650, 3600 - k * 650, 300, 150, 'M' + k);
+        app.redraw();
+        var t0 = new Date().getTime();
+        for (i = 0; i < 6; i++) {
+            for (k = 0; k < 5; k++) {
+                var it = d.layers[0].pageItems.getByName('M' + k), b0 = it.geometricBounds;
+                var dx = i % 2 ? -37.5 : 37.5, dy = i % 2 ? 12.25 : -12.25;
+                it = Transform.move(d, it, dx, dy);
+                expectMoved(it, b0, dx, dy, 'M' + k + ' lần ' + (i + 1));
+            }
+        }
+        return ((new Date().getTime() - t0) / 30000).toFixed(2) + 's / lần';
+    });
+
+    // ------------------------------------------------------------------ opacity mask
+
+    // Open a temporary COPY of the fixture: opening the fixture itself would act on (and
+    // then close, unsaved) the user's own window if they have it open.
+    function openFixture() {
         var tmp = File(Folder.temp + '/_mk_opacity_mask_' + new Date().getTime() + '.ai');
         assert(FIXTURE.copy(tmp), 'không sao chép được fixture: ' + FIXTURE.error);
         var src;
@@ -250,14 +402,39 @@ var TransformTests = (function () {
         finally { if (!src) tmp.remove(); }
         docs.push(src);
         tmpFiles.push(tmp);
-        var item = src.pageItems.getByName('GRADIENT MASK');
+        return src;
+    }
+
+    function expectMaskScaled(after, before, sx, sy) {
+        near(after.x, before.x * sx / 100, 0.1, 'mask x');
+        near(after.y, before.y * sy / 100, 0.1, 'mask y');
+        near(after.w, before.w * sx / 100, 0.1, 'mask rộng');
+        near(after.h, before.h * sy / 100, 0.1, 'mask cao');
+    }
+
+    run('opacity mask follows resize (fixture)', function () {
+        if (!FIXTURE.exists || $.global.MK_TEST_SKIP_FIXTURE) return 'SKIP';
+        var src = openFixture(), item = src.pageItems.getByName('GRADIENT MASK');
         var before = maskRelative(src, item);
         item = Transform.resize(src, item, 130, 80);
-        var after = maskRelative(src, item);
-        near(after.x, before.x * 1.3, 0.1, 'mask x');
-        near(after.y, before.y * 0.8, 0.1, 'mask y');
-        near(after.w, before.w * 1.3, 0.1, 'mask rộng');
-        near(after.h, before.h * 0.8, 0.1, 'mask cao');
+        expectMaskScaled(maskRelative(src, item), before, 130, 80);
+    });
+
+    run('opacity mask follows move (fixture)', function () {
+        if (!FIXTURE.exists || $.global.MK_TEST_SKIP_FIXTURE) return 'SKIP';
+        var src = openFixture(), item = src.pageItems.getByName('GRADIENT MASK');
+        var before = maskRelative(src, item);
+        item = Transform.move(src, item, 300, -200);
+        expectMaskScaled(maskRelative(src, item), before, 100, 100);
+    });
+
+    run('opacity mask follows resize then move — the nhay_size flow (fixture)', function () {
+        if (!FIXTURE.exists || $.global.MK_TEST_SKIP_FIXTURE) return 'SKIP';
+        var src = openFixture(), item = src.pageItems.getByName('GRADIENT MASK');
+        var before = maskRelative(src, item);
+        item = Transform.resize(src, item, 85, 112);
+        item = Transform.move(src, item, -150, 90);
+        expectMaskScaled(maskRelative(src, item), before, 85, 112);
     });
 
     // The mask rectangle relative to the artwork's top-left, read from an SVG export
@@ -283,7 +460,11 @@ var TransformTests = (function () {
         if (r.status === 'PASS') pass++; else if (r.status === 'FAIL') fail++; else skip++;
         lines.push(r.status + '  ' + r.name + (r.msg ? '  —  ' + r.msg : ''));
     }
-    return 'Transform.resize: ' + pass + ' PASS, ' + fail + ' FAIL, ' + skip + ' SKIP\n\n' + lines.join('\n');
+    return 'Transform: ' + pass + ' PASS, ' + fail + ' FAIL, ' + skip + ' SKIP\n\n' + lines.join('\n');
 })();
 
-if ($.global.MK_TEST_NO_ALERT) TransformTests; else alert(TransformTests);
+// $.global outlives the script in Illustrator's engine: clear the switches so they
+// apply only to the run that set them (a later File > Scripts run must still alert).
+var __mkNoAlert = $.global.MK_TEST_NO_ALERT;
+$.global.MK_TEST_NO_ALERT = $.global.MK_TEST_SKIP_FIXTURE = undefined;
+if (__mkNoAlert) TransformTests; else alert(TransformTests);
