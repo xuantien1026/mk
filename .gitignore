@@ -2,3 +2,4 @@
 node_modules/
 !lib/large_canvas.ai
 debug/
+!test/fixtures/opacity_mask.ai
