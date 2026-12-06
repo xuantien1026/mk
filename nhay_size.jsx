@@ -3,6 +3,7 @@
 #include "lib/config.jsx"
 #include "lib/utils.jsx"
 #include "lib/validate.jsx"
+#include "lib/transform.jsx"
 
 // Thrown when the user cancels a dialog — the outer catch ends the script silently.
 function CancelledError() {
@@ -554,11 +555,17 @@ function main() {
                 + '(thường do còn sót một đối tượng rỗng trùng tên).');
         }
 
-        // Don't scale stroke widths (changeLineWidths = false): resize() collapses the
-        // strokes of point text to ~1/100 of their weight, wiping the visible border on
-        // labels like SO — including Appearance-panel strokes, which the DOM can't read
-        // back to restore. Leaving stroke widths untouched keeps those borders intact.
-        designCopy.resize(scaleX, scaleY, true, true, true, true, false, Transformation.CENTER);
+        // Transform.resize, not the DOM's resize(): the DOM skips art it can't see, so a
+        // design's opacity mask (the FADED fade) would stay at its old size. Stroke widths
+        // are left untouched, as before — scaling them collapses the strokes of point text
+        // to ~1/100 of their weight, wiping the visible border on labels like SO.
+        // The old reference is dead after the call: keep the returned one, and look the
+        // bounding path up again. Where the design ends up doesn't matter — it's
+        // re-centred on the mask shape just below.
+        designCopy   = Transform.resize(outDoc, designCopy, scaleX, scaleY);
+        boundingPath = (designCopy.typename === 'GroupItem' && designCopy.pageItems.length > 0)
+            ? designCopy.pageItems[designCopy.pageItems.length - 1]
+            : designCopy;
 
         // The independent scale distorts every LOGO inside the design. Restore each
         // logo's aspect ratio: it was just scaled by scaleX horizontally and scaleY
@@ -576,10 +583,9 @@ function main() {
         var visCenterY  = (postBounds[1] + postBounds[3]) / 2;
         var maskCenterX = maskShape.position[0] + maskShape.width  / 2;
         var maskCenterY = maskShape.position[1] - maskShape.height / 2;
-        designCopy.position = [
-            designCopy.position[0] + (maskCenterX - visCenterX),
-            designCopy.position[1] + (maskCenterY - visCenterY)
-        ];
+        // Transform.move, not `.position =`: a DOM move leaves the opacity mask behind
+        // just like a DOM resize does. Keep the returned (live) reference.
+        designCopy = Transform.move(outDoc, designCopy, maskCenterX - visCenterX, maskCenterY - visCenterY);
 
         var clipPath  = maskShape.duplicate(outputLayer, ElementPlacement.PLACEATEND);
         var clipGroup = outputLayer.groupItems.add();
@@ -619,14 +625,17 @@ function main() {
     }
 
     // Move a part so its OUTLINE's visible top-left lands at (newX, newY); the clipped
-    // _FINAL design is shifted by the same delta so the two stay aligned.
+    // _FINAL design is shifted by the same delta so the two stay aligned. The design
+    // moves with Transform.move so its opacity mask comes along; the outline is a plain
+    // path, so the DOM is fine for it. Returns the live _FINAL group.
     function moveWithOutline(group, newX, newY) {
         var vb = visBounds(group);
         var deltaX = newX - vb.left;
         var deltaY = newY - vb.top;
-        group.position = [group.position[0] + deltaX, group.position[1] + deltaY];
         var outline = outDoc.pageItems.getByName(group.name.replace('_FINAL', '_OUTLINE'));
+        group = Transform.move(outDoc, group, deltaX, deltaY);
         outline.position = [outline.position[0] + deltaX, outline.position[1] + deltaY];
+        return group;
     }
 
     var bgWidth    = 1.6 * 1000 * PT_PER_MM;
@@ -637,19 +646,27 @@ function main() {
     // past the artboard — beyond Illustrator's canvas edge (just outside it) an item's
     // visibleBounds/geometricBounds get pinned to the edge, and the layout engines,
     // which measure parts by those bounds, then pile them on top of each other.
+    //
+    // EDGE_MARGIN keeps every row that far inside the artboard edges. Parts are laid out
+    // by their OUTLINE, but each design overflows its clip shape with artwork the clip
+    // hides (98pt above the sleeve outline in S2883). The canvas reaches only ~42pt past
+    // this 575cm artboard, and Illustrator's own Move (Transform.move) refuses to put any
+    // object completely off the canvas — so without the margin, a part at the edge stops
+    // the run. If a design ever overflows by more, Transform.move says so before moving.
+    var EDGE_MARGIN = 10 * 10 * PT_PER_MM; // 10cm (~283pt)
     var outRect    = outDoc.artboards[0].artboardRect;
     var columnGap  = 10 * 10 * PT_PER_MM; // 10cm between columns
-    var bgLeft     = outRect[0];
-    var bgTop      = outRect[1];
+    var bgLeft     = outRect[0] + EDGE_MARGIN;
+    var bgTop      = outRect[1] - EDGE_MARGIN;
     var currentTop = bgTop;
 
     // Make room for a row rowHeight tall: wrap to the next column when it would pass
-    // the artboard's bottom.
+    // the bottom margin.
     function fitRow(rowHeight) {
-        if (currentTop - rowHeight >= outRect[3] || currentTop === bgTop) return;
+        if (currentTop - rowHeight >= outRect[3] + EDGE_MARGIN || currentTop === bgTop) return;
         bgLeft += bgWidth + columnGap;
         currentTop = bgTop;
-        if (bgLeft + bgWidth > outRect[2]) {
+        if (bgLeft + bgWidth > outRect[2] - EDGE_MARGIN) {
             throw new Error('Quá nhiều size cho một file (vượt quá khổ 575cm × 575cm của Illustrator). '
                 + 'Hãy chọn ít size hơn.');
         }
@@ -784,6 +801,8 @@ function run() {
     } catch (e) {
         if (e instanceof CancelledError) return; // user cancelled — end silently
         alert('Error: ' + e.message + '\nLine: ' + e.line);
+    } finally {
+        Transform.cleanup();   // unload the action set, on success and on error alike
     }
 }
 
