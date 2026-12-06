@@ -405,14 +405,18 @@ S_SAU_KIEU2    M_SAU_KIEU2    L_SAU_KIEU2    ...</code></pre>
   <ol>
     <li>Trên printop, vào <em>Tài khoản</em> → <em>Máy chạy Illustrator</em>, đặt tên máy rồi bấm
       <em>Kết nối máy</em>.</li>
-    <li>Trong thư mục MK, tạo file <code>agent\config.json</code> và dán nội dung printop hiện ra (gồm
-      <code>url</code> và <code>token</code>).</li>
-    <li>Chạy <code>start_agent.vbs</code>. Để tự chạy khi mở máy: bấm <kbd>Win</kbd>+<kbd>R</kbd>, gõ
-      <code>shell:startup</code>, rồi đặt vào thư mục đó một shortcut tới <code>start_agent.vbs</code>.</li>
+    <li>Trong thư mục MK, chạy <code>agent_status.vbs</code>: trang <em>MK Agent</em> mở trong trình duyệt.
+      Chép toàn bộ khung printop hiện ra (gồm <code>url</code> và <code>token</code>), dán vào ô <em>Cài đặt</em>
+      rồi bấm <em>Lưu</em>. Trang hiện <strong>● Đang kết nối</strong> khi xong.</li>
+    <li>Để agent tự chạy khi mở máy: bấm <kbd>Win</kbd>+<kbd>R</kbd>, gõ <code>shell:startup</code>, rồi đặt vào
+      thư mục đó một shortcut tới <code>start_agent.vbs</code>. Nên đặt thêm một shortcut tới
+      <code>agent_status.vbs</code> ra màn hình để xem trạng thái.</li>
   </ol>
 
-  <p>Trên printop, dòng <em>Máy của bạn</em> hiện <strong>● đang kết nối</strong> khi máy sẵn sàng. Nhật ký chạy
-    nằm ở <code>agent\agent.log</code>.</p>
+  <p>Trang <em>MK Agent</em> (<code>agent_status.vbs</code>, hoặc <code>http://127.0.0.1:47613</code>) cho biết máy
+    có đang kết nối printop không và vì sao nếu không, lệnh đang chạy, các lệnh gần đây cùng file đã lưu, và
+    nhật ký (<code>agentgent.log</code>). Khi tạo mã mới trên printop, dán mã mới ở mục <em>Đổi mã của máy</em>.
+    Trên printop, dòng <em>Máy của bạn</em> hiện <strong>● đang kết nối</strong> khi máy sẵn sàng.</p>
 
   <h3>Mỗi lần chạy</h3>
 

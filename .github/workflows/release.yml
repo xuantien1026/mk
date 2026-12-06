@@ -39,10 +39,10 @@ jobs:
         run: |
           npm ci --omit=dev
           mkdir -p MK/lib MK/nester MK/file_rap MK/remote MK/agent
-          cp *.jsx index.html start_agent.vbs MK/
+          cp *.jsx index.html start_agent.vbs agent_status.vbs MK/
           cp lib/* MK/lib/
           cp remote/*.jsx MK/remote/
-          cp agent/agent.js agent/run_jsx.ps1 MK/agent/
+          cp agent/agent.js agent/status_server.js agent/status.html agent/run_jsx.ps1 MK/agent/
           cp nester/*.js nester/node.exe MK/nester/
           cp -r node_modules MK/
           # Smoke test: the staged nester and agent load with their dependencies.

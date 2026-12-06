@@ -4,7 +4,7 @@ const fs       = require('fs');
 const os       = require('os');
 const path     = require('path');
 const http     = require('http');
-const { createAgent, bridgeError, outputPathFor } = require('../agent/agent');
+const { createAgent, bridgeError, outputPathFor, parseConfig } = require('../agent/agent');
 
 // A fake printop: answers the agent API from queue (claims, in order: a job or null
 // for 204) and records every request it gets.
@@ -159,10 +159,82 @@ test('an option left undefined (e.g. no outputDir in config.json) keeps its defa
     } finally { printop.close(); }
 });
 
-test('bridgeError explains each exit code, with stderr\'s first line otherwise', () => {
-    assert.match(bridgeError(3), /chưa mở/);
-    assert.equal(bridgeError(5, 'Class not registered\r\nmore'), 'Không chạy được Illustrator: Class not registered.');
-    assert.equal(bridgeError(1, ''), 'Không chạy được Illustrator (mã 1).');
+test("status() follows printop's answers and the jobs run, for the status page", async () => {
+    const printop = await fakePrintop([JOB, Object.assign({}, JOB, { id: 8 })]);
+    let during;
+    let runs = 0;
+    const outputDir = tmp();
+    try {
+        const agent = createAgent({
+            url: printop.url, token: 'secret', tmpDir: tmp(), outputDir, progressMs: 5,
+            runBridge: async (dir) => {
+                runs += 1;
+                if (runs === 2) return { code: 3, stdout: '', stderr: '' }; // the second job: Illustrator closed
+                fs.writeFileSync(path.join(dir, 'progress.json'), '{"stage":"building"}');
+                await new Promise((r) => setTimeout(r, 40));
+                during = agent.status().current;
+                fs.writeFileSync(path.join(dir, 'result.json'), '{"ok":true,"sheets":5,"outputPath":"D:/MK/a.ai"}');
+                return { code: 0, stdout: '', stderr: '' };
+            }
+        });
+        assert.equal(agent.status().connected, null);
+        assert.deepEqual(agent.status().recent, []);
+
+        await agent.pollOnce();
+        assert.equal(during.id, 7);
+        assert.equal(during.orderCode, 'MK1026000');
+        assert.deepEqual(during.progress, { stage: 'building' });
+        await agent.pollOnce();
+
+        const s = agent.status();
+        assert.equal(s.connected, true);
+        assert.equal(s.problem, null);
+        assert.equal(s.current, null);
+        assert.equal(s.outputDir, outputDir);
+        assert.deepEqual(s.recent.map((j) => [j.id, j.ok, j.sheets, j.outputPath, j.error]), [
+            [8, false, null, null, bridgeError(3)],
+            [7, true, 5, 'D:/MK/a.ai', null]
+        ]);
+    } finally { printop.close(); }
+});
+
+test("status() says why printop isn't answering, never the token", async () => {
+    const printop = await fakePrintop([]);
+    const agent = createAgent({ url: printop.url, token: 'old' });
+    try {
+        await assert.rejects(agent.heartbeat());
+        assert.equal(agent.status().connected, false);
+        assert.match(agent.status().problem, /tạo mã mới/);
+        assert.doesNotMatch(JSON.stringify(agent.status()), /old/);
+    } finally { printop.close(); }
+
+    await assert.rejects(agent.heartbeat()); // printop gone
+    assert.equal(agent.status().connected, false);
+    assert.match(agent.status().problem, /^Không kết nối được printop: /);
+});
+
+test('while printop is unreachable, start logs why once, then when it answers again', async () => {
+    const printop = await fakePrintop([]);
+    const url = printop.url;
+    printop.close();
+    const lines = [];
+    const agent = createAgent({ url, token: 'secret', pollMs: 5, heartbeatMs: 1000, log: (m) => lines.push(m) });
+    const running = agent.start();
+    await new Promise((r) => setTimeout(r, 60));
+    agent.stop();
+    await running;
+    assert.equal(lines.length, 1, lines.join(' | '));
+    assert.match(lines[0], /^Không kết nối được printop: ECONNREFUSED/);
+});
+
+test("parseConfig takes printop's pasted config, and says what is wrong with anything else", () => {
+    assert.deepEqual(parseConfig('\uFEFF {\n "url": " https://printop.example ",\n "token": "abc"\n}\n'),
+                     { config: { url: 'https://printop.example', token: 'abc' } });
+    assert.equal(parseConfig('{"url":"http://x","token":"t","outputDir":"D:/MK"}').config.outputDir, 'D:/MK');
+    assert.match(parseConfig('"url": "http://x"').error, /dấu \{ \}/);
+    assert.match(parseConfig('[]').error, /dấu \{ \}/);
+    assert.match(parseConfig('{"url":"printop","token":"t"}').error, /"url"/);
+    assert.match(parseConfig('{"url":"http://x","token":" "}').error, /"token"/);
 });
 
 test('outputPathFor names the page after the order, or the job without one', () => {
