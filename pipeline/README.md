@@ -17,6 +17,8 @@ src/
   readers/    pdf · ai_private · native_lines · native_path
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
               pdf_content · design                           (design file -> placed parts)
+  writer/     format · path_ops · paint_ops · element_ops    (elements -> content-stream lines)
+              sources · embed · page · document              (placed pages as forms, PDF bytes)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

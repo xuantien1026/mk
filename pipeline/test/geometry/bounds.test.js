@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { boundsOfPoints, unionBounds, width, height, center, contains } = require('../../src/geometry/bounds');
+const { boundsOfPoints, unionBounds, width, height, center, contains, expandBounds } = require('../../src/geometry/bounds');
 
 test('boundsOfPoints spans every point', () => {
     assert.deepEqual(boundsOfPoints([[1, 5], [-2, 3], [4, -1]]), { left: -2, bottom: -1, right: 4, top: 5 });
@@ -47,4 +47,10 @@ test('contains: inside, touching, and outside', () => {
 test('contains allows a tolerance', () => {
     const outer = { left: 0, bottom: 0, right: 10, top: 10 };
     assert.equal(contains(outer, { left: -0.005, bottom: 0, right: 10.005, top: 10 }, 0.01), true);
+});
+
+test('expandBounds grows or shrinks every side', () => {
+    const b = { left: 0, bottom: 0, right: 10, top: 10 };
+    assert.deepEqual(expandBounds(b, 2), { left: -2, bottom: -2, right: 12, top: 12 });
+    assert.deepEqual(expandBounds(b, -1), { left: 1, bottom: 1, right: 9, top: 9 });
 });

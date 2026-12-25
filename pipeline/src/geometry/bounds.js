@@ -37,4 +37,9 @@ function contains(outer, inner, tol = 0) {
         && inner.bottom >= outer.bottom - tol && inner.top <= outer.top + tol;
 }
 
-module.exports = { boundsOfPoints, unionBounds, width, height, center, contains };
+// The box grown by `margin` on every side (shrunk when negative).
+function expandBounds(b, margin) {
+    return { left: b.left - margin, bottom: b.bottom - margin, right: b.right + margin, top: b.top + margin };
+}
+
+module.exports = { boundsOfPoints, unionBounds, width, height, center, contains, expandBounds };

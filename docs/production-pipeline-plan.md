@@ -38,7 +38,7 @@ Each phase ends with green tests at 100% and stops for review.
      unchanged).
    - `elements/`: constructors, `elementBounds`, and `translate`, `scale`,
      `mirrorHorizontal`, `moveTo`, `fitTo`.
-2. **Readers.** *(done, under review)* These turn files into elements; no drawing
+2. **Readers.** *(done)* These turn files into elements; no drawing
    or layout. Adds `pdf-lib`.
    - `readers/ai_private`: the .ai private data (zstd or plain) as native text.
    - `readers/native_lines`, `native_path`: single native lines (ids, segments,
@@ -54,11 +54,20 @@ Each phase ends with green tests at 100% and stops for review.
    - Fixtures: tiny PDFs built in the tests, a real shape block cut from a rập
      file, and two real-file tests that run when the files are present (`file_rap/`
      and `~/Downloads/S2883.ai`).
-3. **Writer.** Turns elements into PDF operators.
-   - One function per kind: paths, paint (fill, stroke, even-odd), clip, placed
-     pages as Form XObjects, and the matrix (`cm`).
-   - Also page and document assembly, and cropping to the used area.
-   - Tested by parsing the produced content streams back.
+3. **Writer.** *(done, under review)* Turns elements into PDF.
+   - `writer/format`, `path_ops`, `paint_ops`, `element_ops`: pure functions
+     from elements to content-stream lines. Each element is `q`, its matrix as
+     `cm`, its body, then `Q`. Bodies: path + CMYK fill/stroke (`f`, `f*`,
+     `S`, `B`, `B*`, `n`); clip path `W n` + children; `/Fm Do` for placed.
+   - `writer/sources`, `embed`: placed design pages become Form XObjects. Each
+     source document's pages are embedded in one call, so the resources they share
+     are copied once (3 parts of S2883 went from 32.7 MB to 12.9 MB). A page whose
+     MediaBox does not start at (0, 0) is still placed at (0, 0)-(w, h).
+   - `writer/page`, `document`: a page per element tree with a given box, then
+     the PDF bytes. Cropping is `expandBounds(elementBounds(tree), margin)`.
+   - Tests read the written PDFs back. A real-data smoke run (S2883 + rập, M size,
+     composed from the primitives only) renders correctly: fit, clip, fade, mirror
+     and outline bands.
 4. **Text.** Font loading, text to path (opentype.js), and the SIZE label as a
    `shape`. Also label placement, built on the scanline functions. Adds
    `opentype.js`. The font file becomes a configured path instead of the Illustrator
@@ -87,7 +96,11 @@ Each phase ends with green tests at 100% and stops for review.
   (e.g. logos on their own artboard).
 - BÓNG RỖ has a stray `M_QUAN_DAIROI_4_` shape (a duplicate, with an outline on
   the cut line). The file should be cleaned up.
-- Phase 3: strokes inside the design scale with it (Illustrator's resize kept stroke
-  widths). This is visible only on stroked art; decide whether it matters.
+- Strokes inside the design scale with it (Illustrator's resize kept stroke widths):
+  a placed page is drawn through one matrix, so its strokes stretch too. This is
+  visible only on stroked art; decide whether it matters.
+- Phase 6: PDF viewers such as Acrobat limit pages to 14400 pt (5.08 m) per side
+  unless the page sets a UserUnit. The 575 cm canvas is larger, so the cropped output
+  must stay under that, or the page writer must add UserUnit scaling.
 - Phase 6: the output is a PDF; whether Maintop accepts it as `.ai` is the plan's
   Phase 0 spike 1, still open.
