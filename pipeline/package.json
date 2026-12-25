@@ -3,8 +3,13 @@
   "private": true,
   "description": "Headless (no Illustrator) production pipeline, built from small tested primitives.",
   "type": "commonjs",
-  "engines": { "node": ">=26.15.1" },
+  "engines": {
+    "node": ">=26.15.1"
+  },
   "scripts": {
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
   }
 }

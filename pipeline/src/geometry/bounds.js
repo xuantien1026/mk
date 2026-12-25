@@ -31,4 +31,10 @@ function center(b) {
     return [(b.left + b.right) / 2, (b.bottom + b.top) / 2];
 }
 
-module.exports = { boundsOfPoints, unionBounds, width, height, center };
+// Whether `inner` lies inside `outer` (edges may touch, within `tol`).
+function contains(outer, inner, tol = 0) {
+    return inner.left >= outer.left - tol && inner.right <= outer.right + tol
+        && inner.bottom >= outer.bottom - tol && inner.top <= outer.top + tol;
+}
+
+module.exports = { boundsOfPoints, unionBounds, width, height, center, contains };

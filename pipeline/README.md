@@ -13,8 +13,13 @@ npm test     # runs every test/**/*.test.js and fails below 100% line/branch/fun
 src/
   geometry/   matrix · bounds · bezier · path · scanline   (pure math on points and paths)
   elements/   element (constructors) · bounds · transform  (the element tree and its primitives)
+  domain/     names · rap_names · garment                  (the business's naming rules)
+  readers/    pdf · ai_private · native_lines · native_path
+              rap_geometry · rap_appearance · rap            (rập file -> shapes)
+              pdf_content · design                           (design file -> placed parts)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);
 elements are immutable plain objects; one small function per job, each with its own
-tests in the matching `test/` folder.
+tests in the matching `test/` folder. Tests named `*-real.test.js` read real files
+when they are on the machine and are skipped otherwise.

@@ -32,22 +32,28 @@ and return a new element.
 
 Each phase ends with green tests at 100% and stops for review.
 
-1. **Foundation: geometry and element primitives.** *(done, under review)*
+1. **Foundation: geometry and element primitives.** *(done)*
    - `geometry/`: matrix, bounds, Bézier (exact curve bounds), path (build,
      transform, bounds, flatten), and scanline (nhay_size's label room search,
      unchanged).
    - `elements/`: constructors, `elementBounds`, and `translate`, `scale`,
      `mirrorHorizontal`, `moveTo`, `fitTo`.
-2. **Readers.** These turn files into elements; no drawing or layout.
-   - The .ai private-data reader (zstd).
-   - The rập parser: the real path plus its outline appearance, giving a `shape`
-     plus outline `shape`s.
-   - Rập name parsing (`{size}_{position}_{style}`) and variant discovery.
-   - The design reader: one `placed` element per part artboard, with layer checks
-     and clear Vietnamese error messages.
-   - Fixtures: tiny synthetic PDFs and native-text snippets built in the tests, plus
-     one small real file.
-   - Adds `pdf-lib`.
+2. **Readers.** *(done, under review)* These turn files into elements; no drawing
+   or layout. Adds `pdf-lib`.
+   - `readers/ai_private`: the .ai private data (zstd or plain) as native text.
+   - `readers/native_lines`, `native_path`: single native lines (ids, segments,
+     paint operators, colours) and paths built from them.
+   - `readers/rap_geometry`, `rap_appearance`, `rap`: each named shape's real
+     path plus its outline look as `shape` elements. Checked on all four rập
+     files: shape counts match the POC, every name parses, and all 610 shapes get
+     an outline that encloses the cut line.
+   - `readers/pdf_content`, `design`: one `placed` element per part artboard,
+     with layer checks and Vietnamese error messages.
+   - `domain/`: names (sizes, parts, positions), rập name parsing and variant
+     discovery, and garment detection.
+   - Fixtures: tiny PDFs built in the tests, a real shape block cut from a rập
+     file, and two real-file tests that run when the files are present (`file_rap/`
+     and `~/Downloads/S2883.ai`).
 3. **Writer.** Turns elements into PDF operators.
    - One function per kind: paths, paint (fill, stroke, even-odd), clip, placed
      pages as Form XObjects, and the matrix (`cm`).
@@ -71,9 +77,16 @@ Each phase ends with green tests at 100% and stops for review.
 
 ## Known gaps carried from the POC (to settle in the phase noted)
 
-- Phase 2: kid sizes are named `1_SAU` in the rập file but `1 KID` in `SIZES`. The
-  POC skips them, as `nhay_size.jsx` likely does too; decide the mapping.
-- Phase 2: LOGO-layer aspect correction from `nhay_size.jsx` is not ported yet.
+- Settled in phase 2: kid sizes are written `{n}_KID` in shape names (`1_KID_SAU`,
+  `11_KID_QUAN1_THUONG`). This is the only accepted spelling. (`nhay_size.jsx` looked
+  for `1 KID_SAU`, so kid sizes never worked there.) Rập files still using `1_SAU`
+  need their kid shapes renamed: 104 in "BÓNG ĐÁ - NAM - TAY THƯỜNG - FULLSIZE",
+  62 in "BÓNG ĐÁ - NAM CỔ TIM + NGANG - TAY RAPLAN - FULLSIZE".
+- Phase 6: LOGO aspect correction from `nhay_size.jsx` is not ported. A logo is
+  merged into its part's page in the PDF, so this needs a design convention first
+  (e.g. logos on their own artboard).
+- BÓNG RỖ has a stray `M_QUAN_DAIROI_4_` shape (a duplicate, with an outline on
+  the cut line). The file should be cleaned up.
 - Phase 3: strokes inside the design scale with it (Illustrator's resize kept stroke
   widths). This is visible only on stroked art; decide whether it matters.
 - Phase 6: the output is a PDF; whether Maintop accepts it as `.ai` is the plan's
