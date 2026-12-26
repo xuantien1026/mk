@@ -1,0 +1,241 @@
+{
+ "file": "BÓNG ĐÁ - NAM - TAY THƯỜNG - FULLSIZE.ai",
+ "source": "POC reader (bounds checked against Illustrator DOM within 0.007 pt)",
+ "count": 221,
+ "shapes": {
+  "S_SAU": {
+   "bounds": {
+    "left": 174.522,
+    "bottom": 3681.241,
+    "right": 1596.592,
+    "top": 5682.644
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0.74609375,
+      0.67578125,
+      0.66796875,
+      0.8984375
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": 164.173,
+    "bottom": 3671.241,
+    "right": 1606.936,
+    "top": 5694.483
+   }
+  },
+  "1_SAU": {
+   "bounds": {
+    "left": -1141.313,
+    "bottom": -2024.308,
+    "right": -168.893,
+    "top": -640.858
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0.74609375,
+      0.67578125,
+      0.66796875,
+      0.8984375
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": -1151.348,
+    "bottom": -2034.308,
+    "right": -158.859,
+    "top": -628.666
+   }
+  },
+  "XL_TAY_BO": {
+   "bounds": {
+    "left": 1979.598,
+    "bottom": 3978.766,
+    "right": 3288.208,
+    "top": 4602.396
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0.74609375,
+      0.67578125,
+      0.66796875,
+      0.8984375
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": 1966.681,
+    "bottom": 3968.766,
+    "right": 3301.128,
+    "top": 4612.408
+   }
+  },
+  "M_TRUOC_TIM": {
+   "bounds": {
+    "left": -3782.85,
+    "bottom": 3681.241,
+    "right": -2304.08,
+    "top": 5744.713
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": -3793.269,
+    "bottom": 3671.241,
+    "right": -2293.656,
+    "top": 5758.363
+   }
+  },
+  "3XL_QUAN1_BOVIEN": {
+   "bounds": {
+    "left": 2928.621,
+    "bottom": 1544.248,
+    "right": 4143.342,
+    "top": 3274.298
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0.74609375,
+      0.67578125,
+      0.66796875,
+      0.8984375
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": 2914.624,
+    "bottom": 1533.858,
+    "right": 4153.342,
+    "top": 3285.47
+   }
+  },
+  "5XL_QUAN2": {
+   "bounds": {
+    "left": -343.484,
+    "bottom": 1434.396,
+    "right": 731.206,
+    "top": 3149.426
+   },
+   "subpaths": 1,
+   "outline": [
+    {
+     "fill": [
+      0.74609375,
+      0.67578125,
+      0.66796875,
+      0.8984375
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    },
+    {
+     "fill": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "stroke": null,
+     "evenOdd": true,
+     "subpaths": 2
+    }
+   ],
+   "outlineBounds": {
+    "left": -354.421,
+    "bottom": 1423.89,
+    "right": 743.902,
+    "top": 3159.426
+   }
+  }
+ }
+}
