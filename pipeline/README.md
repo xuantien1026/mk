@@ -13,12 +13,14 @@ npm test     # runs every test/**/*.test.js and fails below 100% line/branch/fun
 src/
   geometry/   matrix · bounds · bezier · path · scanline   (pure math on points and paths)
   elements/   element (constructors) · bounds · transform  (the element tree and its primitives)
-  domain/     names · rap_names · garment                  (the business's naming rules)
+  domain/     names · rap_names · garment · units          (the business's naming rules)
   readers/    pdf · ai_private · native_lines · native_path
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
               pdf_content · design                           (design file -> placed parts)
   writer/     format · path_ops · paint_ops · element_ops    (elements -> content-stream lines)
               sources · embed · page · document              (placed pages as forms, PDF bytes)
+  text/       font · glyph_path · text_path                  (text as outlines)
+  label/      placement · size_label                         (the SIZE label and where it goes)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

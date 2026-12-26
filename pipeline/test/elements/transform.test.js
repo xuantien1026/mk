@@ -6,7 +6,7 @@ const { scaling } = require('../../src/geometry/matrix');
 const { rectPath, makePath, makeSubpath, lineTo } = require('../../src/geometry/path');
 const { makePaint, makeShape, makeGroup, makePlaced } = require('../../src/elements/element');
 const { elementBounds } = require('../../src/elements/bounds');
-const { transform, translate, scale, mirrorHorizontal, moveTo, fitTo } = require('../../src/elements/transform');
+const { transform, translate, scale, mirrorHorizontal, moveTo, fitTo, bakeShape } = require('../../src/elements/transform');
 
 const rect = (l, b, r, t) => makeShape(rectPath({ left: l, bottom: b, right: r, top: t }), makePaint());
 // A right triangle with its corner at bottom-left: mirroring moves the corner.
@@ -72,4 +72,16 @@ test('fitTo refuses an empty box', () => {
 
 test('fitTo refuses a flat element', () => {
     assert.throws(() => fitTo(rect(0, 0, 0, 1), { left: 0, bottom: 0, right: 1, top: 1 }), /Cannot fit a 0 x 1 element/);
+});
+
+test('bakeShape moves the matrix into the path: same bounds, identity matrix', () => {
+    const s = translate(scale(rect(0, 0, 1, 1), 20, 20, [0, 0]), 5, 5);
+    const baked = bakeShape(s);
+    assert.deepEqual(baked.matrix, [1, 0, 0, 1, 0, 0]);
+    assert.deepEqual(elementBounds(baked), elementBounds(s));
+    assert.equal(baked.paint, s.paint);
+});
+
+test('bakeShape only bakes shapes', () => {
+    assert.throws(() => bakeShape(makeGroup([])), /Only shapes can be baked, not "group"/);
 });

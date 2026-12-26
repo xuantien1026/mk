@@ -2,8 +2,9 @@
 // has the change applied on top of what it already had.
 'use strict';
 
-const { compose, about, translation, scaling } = require('../geometry/matrix');
+const { IDENTITY, compose, about, translation, scaling } = require('../geometry/matrix');
 const { center, width, height } = require('../geometry/bounds');
+const { transformPath } = require('../geometry/path');
 const { elementBounds } = require('./bounds');
 
 function transform(el, m) {
@@ -43,4 +44,12 @@ function fitTo(el, box) {
     return translate(scale(el, sx, sy, [ox, oy]), cx - ox, cy - oy);
 }
 
-module.exports = { transform, translate, scale, mirrorHorizontal, moveTo, fitTo };
+// A shape with its matrix applied to the path's points instead. It looks the same,
+// except that its stroke width stays as written: a PDF (like Illustrator with
+// "scale strokes" on) scales strokes by the matrix they are drawn through.
+function bakeShape(shape) {
+    if (shape.kind !== 'shape') throw new Error(`Only shapes can be baked, not "${shape.kind}"`);
+    return { ...shape, path: transformPath(shape.path, shape.matrix), matrix: IDENTITY };
+}
+
+module.exports = { transform, translate, scale, mirrorHorizontal, moveTo, fitTo, bakeShape };
