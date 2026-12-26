@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { textDocument, topLevelLayers, layerTexts, styleLines: readStyleLines, styleWarp, artboards } = require('../../src/readers/native_doc');
+const { textDocument, topLevelLayers, layerTexts, styleLines: readStyleLines, styleWarp, artboards, segmentPoints, layerItems } = require('../../src/readers/native_doc');
 const N = require('../helpers/native_doc');
 
 test('textDocument: the tree from the ASCII85 lines after its key', () => {
@@ -50,11 +50,40 @@ test('styleLines runs to the end when it is the last style; unknown styles and i
 
 test('artboards: origin (top-left, y down) and size, in order', () => {
     const native = N.nativeText(N.artboardLines([{ left: 1000, top: 500, width: 300, height: 200 }, { left: -50, top: 20, width: 10, height: 5 }]));
-    assert.deepEqual(artboards(native), [{ origin: [1000, 500], width: 300, height: 200 }, { origin: [-50, 20], width: 10, height: 5 }]);
+    assert.deepEqual(artboards(native), [
+        { origin: [1000, 500], width: 300, height: 200, art: { left: 900, top: -450, right: 1200, bottom: -650 } },
+        { origin: [-50, 20], width: 10, height: 5, art: { left: -150, top: 30, right: -140, bottom: 25 } }
+    ]);
 });
 
 test('artboards: no list, an unreadable point or a missing corner is an error', () => {
     assert.throws(() => artboards(N.nativeText(['%_x'])), /không tìm thấy danh sách artboard/);
     assert.throws(() => artboards(N.nativeText(['%_bad', '%_ (PositionPoint1) ,', '%_; (ArtboardArray) ,'])), /điểm artboard không đọc được/);
     assert.throws(() => artboards(N.nativeText(['%_1 2 /RealPoint', '%_ (PositionPoint2) ,', '%_; (ArtboardArray) ,'])), /artboard thiếu toạ độ/);
+});
+
+test('segmentPoints: a segment line\'s anchors and handles, prefixed or not; none for other lines', () => {
+    assert.deepEqual(segmentPoints('1 2 m'), [[1, 2]]);
+    assert.deepEqual(segmentPoints('%_1 2 3 4 5 6 C'), [[1, 2], [3, 4], [5, 6]]);
+    assert.deepEqual(segmentPoints('f'), []);
+});
+
+test('layerItems: the named groups, compound paths and paths directly in a layer, with their boxes', () => {
+    const lines = [
+        ...N.nameLines('SO_AO'),                                                     // the layer's own name
+        ...N.groupLines('1', [...N.rectLines({ left: 0, bottom: 0, right: 10, top: 30 }),
+            ...N.groupLines('inner', N.rectLines({ left: 5, bottom: 40, right: 6, top: 41 }))]),
+        '*u', ...N.rectLines({ left: 20, bottom: 0, right: 25, top: 5 }), '*U', ...N.nameLines('2'),
+        ...N.rectLines({ left: 50, bottom: 1, right: 60, top: 2 }), ...N.nameLines('3'),
+        ...N.groupLines('ignored', []),                                              // no points
+        'u', ...N.rectLines({ left: 90, bottom: 0, right: 99, top: 9 }), 'U',        // unnamed
+        ...N.rectLines({ left: 200, bottom: 0, right: 210, top: 9 }),                 // an unnamed path
+        ...N.groupLines('4', N.rectLines({ left: 70, bottom: 0, right: 80, top: 9 }))
+    ];
+    assert.deepEqual(layerItems(lines), [
+        { name: '1', bounds: { left: 0, bottom: 0, right: 10, top: 41 } },
+        { name: '2', bounds: { left: 20, bottom: 0, right: 25, top: 5 } },
+        { name: '3', bounds: { left: 50, bottom: 1, right: 60, top: 2 } },
+        { name: '4', bounds: { left: 70, bottom: 0, right: 80, top: 9 } }
+    ]);
 });

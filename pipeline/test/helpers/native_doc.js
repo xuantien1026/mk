@@ -93,9 +93,29 @@ function artboardLines(boards) {
     return [...lines, '%_; (ArtboardArray) ,'];
 }
 
+// An item name as Illustrator writes it in an XMLUID: "_" and a leading digit escaped.
+function xmlId(name) {
+    return name.replace(/_/g, '_x5F_').replace(/^(\d)/, d => `_x${d.charCodeAt(0).toString(16).toUpperCase()}_`);
+}
+
+// The art dictionary naming the item just before it.
+function nameLines(name) {
+    return ['%_/ArtDictionary :', `%_/XMLUID : (${xmlId(name)}) ; (AI10_ArtUID) ,`, '%_;', '%_'];
+}
+
+// A filled rectangle as native path lines (y up).
+function rectLines({ left, bottom, right, top }) {
+    return [`${left} ${bottom} m`, `${right} ${bottom} L`, `${right} ${top} L`, `${left} ${top} L`, 'f'];
+}
+
+// A group named `name` holding `body`.
+function groupLines(name, body) {
+    return ['u', ...body, 'U', ...nameLines(name)];
+}
+
 // Native text from groups of lines, joined as Illustrator does (CR LF).
 function nativeText(...groups) {
     return ['%!PS-Adobe-3.0', ...groups.flat(Infinity)].join('\r\n');
 }
 
-module.exports = { ascii85Encode, serialize, textDocumentLines, story, documentTree, layerLines, textLines, styleLines, artboardLines, nativeText };
+module.exports = { ascii85Encode, serialize, textDocumentLines, story, documentTree, layerLines, textLines, styleLines, artboardLines, xmlId, nameLines, rectLines, groupLines, nativeText };

@@ -27,12 +27,13 @@ function fieldLimits({ size, fit, soLimit = 0 }) {
 
 // partFields: { TEN, SO } (readFields, for this part's page). values: { TEN, SO }.
 // fontOf(postScriptName) -> font. limits: fieldLimits' options ({ size, fit (the part's
-// designFit matrix), soLimit }).
-function fieldOverlay(partFields, values, fontOf, limits) {
+// designFit matrix), soLimit }). drawn: { layer: elements } drawn instead of a field's
+// text (a number from a digit set), in the field's place in the drawing order.
+function fieldOverlay(partFields, values, fontOf, limits, drawn = {}) {
     const max = fieldLimits(limits);
     return Object.values(partFields)
         .sort((a, b) => a.order - b.order)
-        .flatMap(f => fieldElements(f, values[f.layer], fontOf(f.font), max[f.layer]));
+        .flatMap(f => drawn[f.layer] ?? fieldElements(f, values[f.layer], fontOf(f.font), max[f.layer]));
 }
 
 // Whether the part's number is squeezed to its limit (to be reported).

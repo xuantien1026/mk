@@ -1,10 +1,11 @@
-// Pieces of Illustrator's native text (readNativeText) that live text needs: the text
-// document, the top-level layers and the texts in them, each text's art style's warp,
-// and the artboards. Illustrator does not document this format, so every reader here
+// Pieces of Illustrator's native text (readNativeText) that live text and digit sets
+// need: the text document, the top-level layers, the texts and the named items in
+// them, each text's art style's warp, and the artboards. Illustrator does not document this format, so every reader here
 // fails with a message rather than guessing.
 'use strict';
 
-const { splitLines, unprefixed } = require('./native_lines');
+const { splitLines, unprefixed, uidOf, decodeUid, isArtDictionary, parseSegment, paintOp } = require('./native_lines');
+const { boundsOfPoints } = require('../geometry/bounds');
 const { ascii85Decode } = require('./ascii85');
 const { parseTextDocument } = require('./text_document');
 
@@ -105,8 +106,9 @@ function styleWarp(native, name) {
 
 const POINT = /^%_(-?[\d.]+) (-?[\d.]+) \/RealPoint(?:RelToROrigin)?$/;
 
-// The artboards, in order (page order): [{ origin, width, height }], origin being the
-// artboard's top-left corner in the text document's coordinates (its RulerOrigin).
+// The artboards, in order (page order): [{ origin, width, height, art }], origin being
+// the artboard's top-left corner in the text document's coordinates (its RulerOrigin),
+// art its box in the art's coordinates (y up, as paths are written).
 function artboards(native) {
     const lines = splitLines(native);
     const end = lines.indexOf('%_; (ArtboardArray) ,');
@@ -121,11 +123,46 @@ function artboards(native) {
         if (key[1] === 'PositionPoint2') {
             const { PositionPoint1: p1, RulerOrigin: origin, PositionPoint2: p2 } = current;
             if (!p1 || !origin) fail('artboard thiếu toạ độ');
-            out.push({ origin, width: p2[0] - p1[0], height: p1[1] - p2[1] });
+            out.push({ origin, width: p2[0] - p1[0], height: p1[1] - p2[1], art: { left: p1[0], top: p1[1], right: p2[0], bottom: p2[1] } });
             current = {};
         }
     }
     return out;
 }
 
-module.exports = { textDocument, topLevelLayers, layerTexts, styleLines, styleWarp, artboards };
+const OPENS = new Set(['u', '*u']), CLOSES = new Set(['U', '*U']);
+
+// The points of a segment line (its anchors and handles), or [].
+function segmentPoints(line) {
+    const seg = parseSegment(unprefixed(line));
+    if (!seg) return [];
+    const pts = [];
+    for (let i = 0; i < seg.values.length; i += 2) pts.push([seg.values[i], seg.values[i + 1]]);
+    return pts;
+}
+
+// The named items directly in a layer (a group, a compound path or a path, each named
+// by the XMLUID written right after it): [{ name, bounds }] in the art's coordinates,
+// bounds covering the item's anchors and handles. Unnamed items are left out.
+function layerItems(lines) {
+    const items = [];
+    let depth = 0, points = [], ended = null;
+    lines.forEach((line, i) => {
+        const op = unprefixed(line);
+        if (OPENS.has(op)) {
+            if (depth++ === 0 && ended) points = [];   // the item before it had no name
+            ended = null;
+            return;
+        }
+        if (CLOSES.has(op)) { if (--depth === 0) ended = points; return; }
+        const uid = depth === 0 && ended && isArtDictionary(lines[i - 1]) ? uidOf(line) : null;
+        if (uid !== null) { if (ended.length) items.push({ name: decodeUid(uid), bounds: boundsOfPoints(ended) }); ended = null; points = []; return; }
+        if (isArtDictionary(line)) return;
+        if (ended) { ended = null; points = []; }
+        points.push(...segmentPoints(line));
+        if (depth === 0 && (paintOp(line, false) || paintOp(line, true))) ended = points;
+    });
+    return items;
+}
+
+module.exports = { textDocument, topLevelLayers, layerTexts, styleLines, styleWarp, artboards, segmentPoints, layerItems };

@@ -12,12 +12,17 @@ async function reload(doc) {
 // `numBlock` overrides the NumBlock entry (null leaves it out).
 async function aiPdf(blocks, { numBlock = blocks.length } = {}) {
     const doc = await PDFDocument.create();
-    const page = doc.addPage([100, 100]);
+    doc.addPage([100, 100]);
+    return withPrivateData(doc, blocks, numBlock);
+}
+
+// doc with Illustrator's private data blocks on its first page, as Illustrator saves them.
+async function withPrivateData(doc, blocks, numBlock = blocks.length) {
     const ctx = doc.context;
     const priv = ctx.obj({});
     if (numBlock !== null) priv.set(PDFName.of('NumBlock'), ctx.obj(numBlock));
     blocks.forEach((b, i) => priv.set(PDFName.of('AIPrivateData' + (i + 1)), ctx.register(ctx.stream(b))));
-    page.node.set(PDFName.of('PieceInfo'), ctx.obj({ Illustrator: ctx.obj({ Private: priv }) }));
+    doc.getPage(0).node.set(PDFName.of('PieceInfo'), ctx.obj({ Illustrator: ctx.obj({ Private: priv }) }));
     return reload(doc);
 }
 
@@ -64,4 +69,4 @@ async function designPdf(pages) {
     return reload(doc);
 }
 
-module.exports = { reload, aiPdf, zstdBlocks, designPdf };
+module.exports = { reload, aiPdf, withPrivateData, zstdBlocks, designPdf };

@@ -12,10 +12,14 @@ const { variantsOf } = require('../../../src/workflows/nhay_size/variants');
 const { SHIRT } = require('../../../src/workflows/nhay_size/rows');
 const { makeFont } = require('../../helpers/fonts');
 const { readNamedDesign } = require('../../../src/workflows/nhap_ten_so/run');
-const { orderValues, shirtNumberLimit, numberLimit, partNotes, orderPartBuilder, orderParts, frontNumbered, namedProducts } = require('../../../src/workflows/nhap_ten_so/pieces');
+const { orderValues, shirtNumberLimit, numberLimit, partNotes, digitSetFor, vectorField, orderPartBuilder, orderParts, frontNumbered, namedProducts } = require('../../../src/workflows/nhap_ten_so/pieces');
 const { RAP_SIDE, designBytes, rapBytes, digitFont } = require('./fixtures');
 const smallRap = require('../xep_don_so_luong/fixtures').rapBytes;
 const { mm } = require('../../../src/domain/units');
+const { digitElements } = require('../../helpers/digit_set');
+const { visibleBounds } = require('../../../src/elements/visible_bounds');
+const { transform } = require('../../../src/elements/transform');
+const { height } = require('../../../src/geometry/bounds');
 const { PANTS_2 } = require('../../../src/workflows/nhay_size/rows');
 
 // The SIZE label's letters, N and U included.
@@ -28,7 +32,7 @@ async function context() {
     const { design, fields } = await readNamedDesign(await designBytes());
     const shapes = readRapShapes(readNativeText(await loadPdf(await rapBytes())));
     const digits = digitFont().font;
-    return { design, fields, fontOf: () => digits, shapes, variants: variantsOf(shapes.keys(), {}), font: labelFont, rapName: 'R.ai' };
+    return { design, fields, digitSets: new Map(), fontOf: () => digits, shapes, variants: variantsOf(shapes.keys(), {}), font: labelFont, rapName: 'R.ai' };
 }
 
 const numbers = part => findElements(part, el => el.name === 'SO');
@@ -115,4 +119,42 @@ test('orderPartBuilder puts Step 1\'s order code on the label, before NU', async
     const plain = SHIRT.map(orderPartBuilder(ctx, row('S', '1', '', 'NỮ')))[0];
     const coded = SHIRT.map(orderPartBuilder({ ...ctx, orderCode: 'MS' }, row('S', '1', '', 'NỮ')))[0];
     assert.ok(labelWidth(coded) > labelWidth(plain) * 1.5);
+});
+
+test("partNotes takes a vector number's own squeeze", () => {
+    const so = { SO: { font: 'F', placeholder: '3', matrix: [10, 0, 0, 10, 0, 0], appearance: [] } };
+    const limits = { size: 'S', fit: [1, 0, 0, 1, 0, 0], soLimit: 10 };
+    assert.deepEqual(partNotes(so, { SO: '12' }, () => digitFont().font, limits, { squeezed: false }), { squeezed: false, nonDigit: false });
+});
+
+test('digitSetFor: SO_QUAN for pants, SO_AO for shirts; none without the set, a number, or digits only', () => {
+    const ao = new Map(), quan = new Map(), sets = new Map([['SO_AO', ao], ['SO_QUAN', quan]]);
+    assert.equal(digitSetFor(sets, 'BACK', '10'), ao);
+    assert.equal(digitSetFor(sets, 'LEFT_PANT', '10'), quan);
+    assert.equal(digitSetFor(new Map([['SO_AO', ao]]), 'RIGHT_PANT', '10'), null);
+    assert.equal(digitSetFor(sets, 'BACK', ''), null);
+    assert.equal(digitSetFor(sets, 'BACK', '8X'), null);
+});
+
+test('vectorField builds the number where it prints, then brings it back to the page', () => {
+    const font = digitFont().font, so = { font: 'F', placeholder: '3', matrix: [10, 0, 0, 10, 100, 200], appearance: [] };
+    const toPrint = [2, 0, 0, 1, 0, 0];   // the part is stretched 2x across
+    const { element, squeezed } = vectorField(so, '10', digitElements(), font, toPrint, 0);
+    const printed = visibleBounds(transform(element, toPrint));
+    assert.equal(squeezed, false);
+    assert.ok(Math.abs(height(printed) - 7) < 1e-9, "as tall as the placeholder's ink (0.7 em of 10)");
+    assert.ok(Math.abs(width(printed) - 7 * (30 + 0.1 * 30) / 30) < 1e-9, 'not stretched: "1" 20 wide, gap 3, "0" 10 wide, at 7/30');
+    assert.equal(vectorField(so, '10', digitElements(), font, toPrint, 5).squeezed, true);
+});
+
+test("orderPartBuilder builds a digits-only number from the garment's set, and types the rest", async () => {
+    const ctx = { ...(await context()), digitSets: new Map([['SO_AO', digitElements()]]) };
+    const back = SHIRT.map(orderPartBuilder(ctx, row('S', '10')))[1];
+    assert.equal(numbers(back)[0].element.kind, 'group', 'built from the set');
+    assert.equal(numbers(back)[0].element.children.length, 2, 'two digits');
+    assert.deepEqual(back.notes, { squeezed: false, nonDigit: false });
+    assert.notEqual(numbers(SHIRT.map(orderPartBuilder(ctx, row('S', '8X')))[1])[0].element.kind, 'group', 'typed');
+    assert.equal(SHIRT.map(orderPartBuilder(ctx, row('S', '1234567')))[1].notes.squeezed, true);
+    const pant = PANTS_2.map(orderPartBuilder(ctx, row('S', '10')))[0];
+    assert.notEqual(numbers(pant)[0].element.kind, 'group', "no SO_QUAN: the pant's number is typed");
 });

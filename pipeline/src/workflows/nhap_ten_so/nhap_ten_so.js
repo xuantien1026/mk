@@ -20,16 +20,16 @@ function rowsOf(orders, sizes) {
     return groups;
 }
 
-// inputs: { design, fields (part name -> { TEN, SO }), fontOf, shapes, font, rapName,
-// manifest (nhay_size's), orders }. options: layoutNamed's, plus allowMissingSo. nest:
+// inputs: { design, fields (part name -> { TEN, SO }), digitSets (name -> digits;
+// optional), fontOf, shapes, font, rapName, manifest (nhay_size's), orders }. options: layoutNamed's, plus allowMissingSo. nest:
 // the nester, for tests. Returns { counts (size -> garments), parts, layout, pages,
 // skipped, warnings (text) }.
-async function nhapTenSo({ design, fields, fontOf, shapes, font, rapName, manifest, orders }, { allowMissingSo = false, ...options } = {}, nest = undefined) {
+async function nhapTenSo({ design, fields, digitSets = new Map(), fontOf, shapes, font, rapName, manifest, orders }, { allowMissingSo = false, ...options } = {}, nest = undefined) {
     const groups = rowsOf(orders, manifest.sizes);
     const garment = requireGarment([...design.keys()]);
     checkNumbers(missingNumbers(garment, fields, groups), allowMissingSo);
     const variants = variantsOf(shapes.keys(), chosenStyles(manifest.variants));
-    const context = { design, fields, fontOf, shapes, variants, font, rapName, orderCode: manifest.orderCode ?? '' };
+    const context = { design, fields, digitSets, fontOf, shapes, variants, font, rapName, orderCode: manifest.orderCode ?? '' };
     const products = namedProducts(groups, order => orderParts(context, garment, order), frontNumbered(fields));
     const layout = await layoutNamed(products, options, nest);
     const pages = sheetPages(layout, item => item.element, { trim: true });

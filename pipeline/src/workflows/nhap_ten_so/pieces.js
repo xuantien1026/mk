@@ -1,13 +1,18 @@
 // The parts a named order prints: one garment per print-command row, each of its
 // parts rebuilt from the design and rập files (decision 1) with the row's name (TEN)
-// and number (SO) drawn in (a shirt's number squeezed to the shirt's width less
-// SO_SHIRT_MARGIN), and " NU" on the SIZE label of a NỮ row. Each part notes what
+// and number (SO) drawn in (from the design's digit set when it has one for the
+// garment: SO_AO for shirts, SO_QUAN for pants; a shirt's number squeezed to the
+// shirt's width less SO_SHIRT_MARGIN), and " NU" on the SIZE label of a NỮ row. Each part notes what
 // staff must check: its number squeezed, or not all digits. They come as
 // products (one garment's shirt parts, or its pant parts) in nhap_ten_so.jsx's print
 // order: size by size, and within a size every row's shirt, then every row's pants.
 'use strict';
 
 const { PART, FIELD } = require('../../domain/names');
+const { compose, invert, applyToPoint } = require('../../geometry/matrix');
+const { boundsOfPoints } = require('../../geometry/bounds');
+const { transform } = require('../../elements/transform');
+const { placeholderBox, vectorNumber } = require('../../fields/vector_number');
 const { SO_SHIRT_MARGIN, sizeLabelText, hasNonDigit } = require('../../domain/fields');
 const { toMm } = require('../../domain/units');
 const { width } = require('../../geometry/bounds');
@@ -43,12 +48,31 @@ function numberLimit(context, size, spec, partFields) {
 }
 
 // What staff must check on a part: { squeezed (its number), nonDigit (its number has a
-// character other than 0-9) }.
-function partNotes(partFields, values, fontOf, limits) {
+// character other than 0-9) }. vector: the number built from a digit set, if it was.
+function partNotes(partFields, values, fontOf, limits, vector = null) {
     return {
-        squeezed: numberSqueezed(partFields, values, fontOf, limits),
+        squeezed: vector ? vector.squeezed : numberSqueezed(partFields, values, fontOf, limits),
         nonDigit: Object.hasOwn(partFields, FIELD.SO) && hasNonDigit(values[FIELD.SO])
     };
+}
+
+// The digit set a part's number is built from: SO_QUAN for a pant part, SO_AO for a
+// shirt part; none when the design has no such set, or the number is blank or not
+// all digits (it is typed then, for staff to check).
+function digitSetFor(digitSets, side, number) {
+    if (!number || hasNonDigit(number)) return null;
+    return digitSets.get(isPantSide(side) ? 'SO_QUAN' : 'SO_AO') ?? null;
+}
+
+// The part's number built from `digits`, as an overlay element in the design page's
+// coordinates: made where it prints (toPrint: the page -> print matrix), as tall as
+// the placeholder's box there, so the part's stretch does not distort it.
+// Returns { element, squeezed }.
+function vectorField(field, number, digits, font, toPrint, maxWidth) {
+    const b = placeholderBox(field, font);
+    const corners = [[b.left, b.bottom], [b.right, b.bottom], [b.right, b.top], [b.left, b.top]];
+    const built = vectorNumber(number, digits, boundsOfPoints(corners.map(p => applyToPoint(toPrint, p))), maxWidth);
+    return { element: transform(built.element, invert(toPrint)), squeezed: built.squeezed };
 }
 
 // The function rows.js calls to make a part of the row's garment, carrying its notes.
@@ -60,12 +84,15 @@ function orderPartBuilder(context, order) {
         const design = context.design.get(spec.part), fields = context.fields.get(spec.part);
         const shape = specShape(context, size, spec);
         const limits = { size, fit: designFit(design, shape, size), soLimit: numberLimit(context, size, spec, fields) };
+        const digits = Object.hasOwn(fields, FIELD.SO) ? digitSetFor(context.digitSets, spec.label, order.number) : null;
+        const so = fields[FIELD.SO];
+        const vector = digits && vectorField(so, order.number, digits, context.fontOf(so.font), compose(limits.fit, design.matrix), limits.soLimit);
         const part = buildPart({
             design, shape, size, font: context.font, name: `${size}_${spec.label}`,
-            overlay: fieldOverlay(fields, values, context.fontOf, limits),
+            overlay: fieldOverlay(fields, values, context.fontOf, limits, vector ? { [FIELD.SO]: [vector.element] } : {}),
             label: sizeLabelText(size, isFemaleForm(order), context.orderCode)
         });
-        return { ...part, notes: partNotes(fields, values, context.fontOf, limits) };
+        return { ...part, notes: partNotes(fields, values, context.fontOf, limits, vector) };
     };
 }
 
@@ -102,4 +129,4 @@ function namedProducts(groups, partsOf, numbered) {
     return products;
 }
 
-module.exports = { orderValues, shirtNumberLimit, numberLimit, partNotes, orderPartBuilder, orderParts, frontNumbered, namedProducts };
+module.exports = { orderValues, shirtNumberLimit, numberLimit, partNotes, digitSetFor, vectorField, orderPartBuilder, orderParts, frontNumbered, namedProducts };

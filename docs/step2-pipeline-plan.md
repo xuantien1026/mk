@@ -245,9 +245,20 @@ Each phase is reviewed before the next, as in phases 1–6.
     file "UTM HelvetIns"). `MK/fonts` holds UTM HelvetIns and Jersey M54 (checked
     against embedded copies; ignored by git). On this PC Illustrator lacks them and
     drew S2883.ai's name and number in Myriad Pro.
-  - **Not done: the vector digits (SO_AO / SO_QUAN).** In the PDF a digit set is
-    one flat drawing; telling its ten digits apart needs its own rule (for
-    example, a fixed left-to-right order 0–9). Left for a later step.
+  - **Vector digits (SO_AO / SO_QUAN)** *(done, under review)*: designers keep
+    the jsx convention, ten groups named 0–9 on the set's own layer and artboard.
+    The names and each digit's box come from Illustrator's data
+    (`native_doc.layerItems`, placed on the page by the artboard's box); the
+    shapes and colours from the PDF (`readers/page_paths`); each shape goes to
+    the digit whose box holds its centre (`fields/digit_set`). A clip that is
+    only the artboard is allowed; a clip inside the set, an image or a gradient
+    stops with an error, as do a missing or repeated digit and a stray shape.
+    The number (`fields/vector_number`) follows the jsx: digits side by side,
+    bottoms aligned, 0.1 × height apart, as tall as the placeholder's ink box,
+    centred on it. It is built where it prints (after the part's stretch), so it
+    is never distorted, and a shirt's is squeezed to the shirt's width less
+    20 cm with a warning. Shirts use SO_AO, pants SO_QUAN; a design without the
+    set, or a number with a non-digit (warned), is typed in the field's font.
 - **7.6 Named orders (`nhap_ten_so`).** *(done, under review)*
   - `bin/nhap_ten_so.js <manifest> <lệnh in.csv>`: one garment per row, each part
     rebuilt (decision 1) with the row's TEN and SO drawn in and " NU" on a NỮ

@@ -36,4 +36,12 @@ function applyToPoint(m, point) {
     return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-module.exports = { IDENTITY, translation, scaling, compose, about, applyToPoint };
+// The matrix that undoes `m`, which must not flatten the plane.
+function invert(m) {
+    const [a, b, c, d, e, f] = m;
+    const det = a * d - b * c;
+    if (det === 0) throw new Error(`Matrix [${m.join(', ')}] cannot be inverted`);
+    return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+}
+
+module.exports = { IDENTITY, translation, scaling, compose, about, applyToPoint, invert };

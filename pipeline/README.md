@@ -30,7 +30,7 @@ src/
   readers/    pdf · ai_private · native_lines · native_path
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
               pdf_content · design · strip_layers            (design file -> placed parts)
-              content_lexer · content_ops · page_drawing · page_fonts  (what a page draws)
+              content_lexer · content_ops · page_drawing · page_paths · page_fonts  (what a page draws)
               ascii85 · text_document · native_doc            (Illustrator's live text: text document, layers, warp, artboards)
   writer/     format · path_ops · paint_ops · element_ops    (elements -> content-stream lines)
               sources · embed · page · document              (placed pages as forms, PDF bytes)
@@ -39,6 +39,7 @@ src/
   layout/     align · stack · sheet · crop                   (rows, columns, the sheet, the page box)
   orders/     csv · fold · print_command · filters · select (the print command CSV -> orders)
   fields/     read_fields · native_fields · draw_field · warp_field · overlay  (TEN / SO: read from their layers, drawn as outlines, warped)
+              digit_set · vector_number  (SO from a pre-drawn digit set: SO_AO for shirts, SO_QUAN for pants)
   sheets/     spec · products · free_rects · sequential       (print sheets: product packing, layout engine 1)
               print_order · pages                            (print order, one PDF page per sheet)
               nest_shape · nest_job · nest                    (layout engine 2: MK/nester, in-process)

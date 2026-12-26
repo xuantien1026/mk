@@ -59,3 +59,11 @@ test('a shirt\'s number is squeezed to its limit, and reported as squeezed', () 
     assert.equal(numberSqueezed(so, { SO: '' }, () => font, { size: 'M', fit, soLimit: 1 }), false, 'no number');
     assert.equal(numberSqueezed({}, { SO: '1111' }, () => font, { size: 'M', fit, soLimit: 1 }), false, 'no SO field');
 });
+
+test('fieldOverlay draws a field given as elements instead of its text, in its place', () => {
+    const drawn = [makePlaced({}, 1, 1, 'VECTOR')];
+    const out = fieldOverlay({ SO: field('SO', 2, '1'), TEN: field('TEN', 1, 'A') }, { SO: '1', TEN: 'A' },
+        () => font, { size: 'M', fit: [1, 0, 0, 1, 0, 0] }, { SO: drawn });
+    assert.deepEqual(out.map(s => s.name), ['TEN', 'VECTOR']);
+    assert.equal(out[1], drawn[0]);
+});

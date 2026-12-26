@@ -4,7 +4,10 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { PDFDocument } = require('pdf-lib');
 const { pageContentText } = require('../../../src/readers/pdf_content');
-const { readNamedDesign, fontLookup, run } = require('../../../src/workflows/nhap_ten_so/run');
+const { readDigitSets, readNamedDesign, fontLookup, run } = require('../../../src/workflows/nhap_ten_so/run');
+const { readDesign } = require('../../../src/readers/design');
+const { setPdf, setNative } = require('../../helpers/digit_set');
+const { withPrivateData, zstdBlocks } = require('../../helpers/pdf_fixtures');
 const { NUMBER, designBytes, files, fakeNest } = require('./fixtures');
 
 test('readNamedDesign reads the fields of each part\'s page, then cuts the field layers out', async () => {
@@ -40,4 +43,22 @@ test('run with the in-order layout and the FORM choice', async () => {
     await assert.rejects(run({ ...OPTIONS, layout: 'thu-tu' }, io, { MK_RAP_DIR: 'rap' }), /form NỮ/);
     const result = await run({ ...OPTIONS, layout: 'thu-tu', form: 'NU' }, io, { MK_RAP_DIR: 'rap' });
     assert.deepEqual([[...result.counts], result.sheets], [[['S', 1]], 1]);
+});
+
+test("readDigitSets reads each set the design has, and Illustrator's data only then", async () => {
+    const doc = await setPdf();
+    const sets = readDigitSets(doc, readDesign(doc, ['SO_AO']), () => setNative());
+    assert.deepEqual([...sets.keys()], ['SO_AO']);
+    assert.equal(sets.get('SO_AO').size, 10);
+    const none = readDigitSets(doc, new Map(), () => assert.fail("read Illustrator's data"));
+    assert.equal(none.size, 0);
+});
+
+test("readDigitSets reads Illustrator's data from the file by default", async () => {
+    const doc = await withPrivateData(await setPdf(), zstdBlocks(setNative()));
+    assert.equal(readDigitSets(doc, readDesign(doc, ['SO_AO'])).get('SO_AO').size, 10);
+});
+
+test('readNamedDesign has no digit sets for a design without them', async () => {
+    assert.equal((await readNamedDesign(await designBytes())).digitSets.size, 0);
 });

@@ -37,3 +37,10 @@ test('about keeps the origin fixed', () => {
     assert.deepEqual(applyToPoint(m, [5, 7]), [5, 7]);
     assert.deepEqual(applyToPoint(m, [7, 1]), [3, 1]);
 });
+
+test('invert undoes a matrix; a flat one cannot be inverted', () => {
+    const { invert, compose } = require('../../src/geometry/matrix');
+    const m = [2, 1, -1, 3, 5, -7];
+    compose(m, invert(m)).forEach((v, i) => assert.ok(Math.abs(v - [1, 0, 0, 1, 0, 0][i]) < 1e-12));
+    assert.throws(() => invert([1, 2, 2, 4, 0, 0]), /cannot be inverted/);
+});
