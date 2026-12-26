@@ -14,11 +14,11 @@ node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,
 # quantity orders (xep_don_so_luong): rebuilds the parts from the design and rập files the
 # manifest names (rập from --rap, $MK_RAP_DIR or MK/file_rap), nests them, writes
 # "<print command> XEP.pdf", one page per 159 × 500 cm sheet
-node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [--mau 1] [--time 60] [--shirts-first] [--by-size]
+node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [--mau 1] [--time 60] [--shirts-first] [--by-size] [--tiff [--dpi 150]]
 
 # named orders (nhap_ten_so): one garment per row with its name and number (fonts from
 # --fonts, $MK_FONTS or MK/fonts), laid out nested (default), on shelves or in order
-node bin/nhap_ten_so.js "S2883 SIZE.json" lenhsanxuat.csv --form NAM [--layout toi-uu|nhanh|thu-tu] [--fonts DIR] [--allow-missing-so]
+node bin/nhap_ten_so.js "S2883 SIZE.json" lenhsanxuat.csv --form NAM [--layout toi-uu|nhanh|thu-tu] [--fonts DIR] [--allow-missing-so] [--tiff [--dpi 150]]
 ```
 
 ```
@@ -40,6 +40,7 @@ src/
   orders/     csv · fold · print_command · filters · select (the print command CSV -> orders)
   fields/     read_fields · native_fields · draw_field · warp_field · overlay  (TEN / SO: read from their layers, drawn as outlines, warped)
               digit_set · vector_number  (SO from a pre-drawn digit set: SO_AO for shirts, SO_QUAN for pants)
+  tiff/       lzw · tiff · render · export · file_sink · options  (--tiff: each sheet as a CMYK LZW TIFF, rendered by MuPDF)
   sheets/     spec · products · free_rects · sequential       (print sheets: product packing, layout engine 1)
               print_order · pages                            (print order, one PDF page per sheet)
               nest_shape · nest_job · nest                    (layout engine 2: MK/nester, in-process)

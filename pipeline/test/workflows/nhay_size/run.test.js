@@ -61,13 +61,17 @@ test('readFont parses the font file, or says which file it could not read', () =
         /Không đọc được font "nope\.otf" \(dùng --font hoặc MK_SIZE_FONT\): ENOENT/);
 });
 
-test('FILE_IO reads, writes and lists real files', async () => {
+test('FILE_IO reads, writes, streams and lists real files', async () => {
     const fs = require('node:fs'), os = require('node:os');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nhay-size-'));
     const f = path.join(dir, 'a.txt');
     FILE_IO.writeFile(f, 'hi');
     assert.equal(FILE_IO.readFile(f).toString(), 'hi');
     assert.deepEqual(FILE_IO.readdir(dir), ['a.txt']);
+    const sink = FILE_IO.openSink(path.join(dir, 'b.bin'));
+    sink.write(Buffer.from('ok'));
+    sink.close();
+    assert.equal(FILE_IO.readFile(path.join(dir, 'b.bin')).toString(), 'ok');
     fs.rmSync(dir, { recursive: true });
 });
 

@@ -34,3 +34,14 @@ test('main prints an error and exits 1', async () => {
     assert.equal(await main([], { printError: l => errors.push(l), runner: () => assert.fail() }), 1);
     assert.match(errors[0], /^Lỗi: Usage: nhap_ten_so/);
 });
+
+test('main prints a line per TIFF sheet, and the TIFFs in the summary', async () => {
+    const printed = [];
+    const runner = async options => {
+        options.onTiff(1, 1);
+        return { out: 'o.pdf', counts: new Map([['S', 1]]), parts: 6, sheets: 1, skipped: [], warnings: [], tiffs: ['o 01.tif'] };
+    };
+    assert.equal(await main(['m.json', 'l.csv', '--tiff'], { print: l => printed.push(l), runner }), 0);
+    assert.equal(printed[0], 'Đang xuất TIFF tấm 1/1...');
+    assert.match(printed[1], /\nĐã xuất 1 file TIFF \(CMYK, LZW\):\n- o 01\.tif$/);
+});

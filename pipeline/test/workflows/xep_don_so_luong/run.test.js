@@ -4,8 +4,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { PDFDocument } = require('pdf-lib');
 const { pageContentText } = require('../../../src/readers/pdf_content');
-const { DEFAULT_RAP_DIR, readManifest, designPath, rapPath, outputPath, readStep2Design, run } = require('../../../src/workflows/xep_don_so_luong/run');
+const { DEFAULT_RAP_DIR, readManifest, designPath, rapPath, outputPath, readStep2Design, writeSheets, run } = require('../../../src/workflows/xep_don_so_luong/run');
 const { SO_DRAW, designBytes, files, memoryIo, fakeNest } = require('./fixtures');
+const { makeShape, makePaint, makeGroup } = require('../../../src/elements/element');
+const { rectPath } = require('../../../src/geometry/path');
+const { readTags, readPixels } = require('../../helpers/tiff_reader');
 
 test('readManifest parses nhay_size\'s JSON, or says which file it could not read', () => {
     assert.deepEqual(readManifest('m.json', () => Buffer.from('{"a":1}')), { a: 1 });
@@ -53,4 +56,28 @@ test('run applies the FORM and Mẫu choices', async () => {
     await assert.rejects(run(options, io, { MK_RAP_DIR: 'rap' }, fakeNest), /form NỮ/);
     const result = await run({ ...options, form: 'NU' }, io, { MK_RAP_DIR: 'rap' }, fakeNest);
     assert.deepEqual([...result.counts], [['S', 1]]);
+});
+
+// A 72 x 36 pt sheet with a cyan square on its left, drawn at userUnit.
+function sheet(userUnit = 1) {
+    const square = makeShape(rectPath({ left: 0, bottom: 0, right: 36, top: 36 }), makePaint({ fill: [1, 0, 0, 0] }));
+    return { element: makeGroup([square]), box: { left: 0, bottom: 0, right: 72, top: 36 }, userUnit };
+}
+
+test('writeSheets writes the PDF, and with --tiff one CMYK TIFF per sheet at --dpi (150 by default)', async () => {
+    const io = memoryIo(new Map()), notes = [];
+    const plain = await writeSheets([sheet()], { out: 'o/L.pdf' }, io);
+    assert.deepEqual(plain, { out: 'o/L.pdf', tiffs: [] });
+    assert.ok(io.written.get('o/L.pdf').length > 0);
+    const both = await writeSheets([sheet(), sheet(2)], { out: 'o/L.pdf', tiff: true, onTiff: (n, c) => notes.push(`${n}/${c}`) }, io);
+    assert.deepEqual(both.tiffs, ['o/L 01.tif', 'o/L 02.tif']);
+    assert.deepEqual(notes, ['1/2', '2/2']);
+    const [one, two] = both.tiffs.map(f => io.written.get(f).bytes());
+    assert.deepEqual([readTags(one)[256], readTags(one)[282]], [[150], [[150, 1]]]);
+    assert.deepEqual(readTags(two)[256], [150], 'a sheet stored at 1/2 size with UserUnit 2 renders at its full size');
+    assert.deepEqual([...readPixels(two).subarray(70 * 4, 70 * 4 + 4)], [255, 0, 0, 0], 'the square too');
+    const pixels = readPixels(one);
+    assert.deepEqual([...pixels.subarray(0, 4)], [255, 0, 0, 0]);
+    const low = await writeSheets([sheet()], { out: 'L.pdf', tiff: true, dpi: 72 }, io);
+    assert.deepEqual(readTags(io.written.get(low.tiffs[0]).bytes())[256], [72]);
 });

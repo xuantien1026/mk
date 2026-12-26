@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { progressLine, summary, main } = require('../../../src/workflows/xep_don_so_luong/cli');
+const { progressLine, tiffLine, tiffSummary, summaryTail, summary, main } = require('../../../src/workflows/xep_don_so_luong/cli');
 
 test('progressLine: time, generation, best sheets and how many layouts were tried', () => {
     assert.equal(progressLine({ generation: 3, evaluations: 40, best: { sheets: 2, fitness: 1.234 }, elapsedMs: 12400 }),
@@ -30,4 +30,25 @@ test('main prints an error and exits 1', async () => {
     const errors = [];
     assert.equal(await main([], { printError: l => errors.push(l), runner: () => assert.fail() }), 1);
     assert.match(errors[0], /^Lỗi: Usage: xep_don_so_luong/);
+});
+
+test('tiffLine, tiffSummary and summaryTail: the TIFF progress and files, after the skipped sizes', () => {
+    assert.equal(tiffLine(2, 7), 'Đang xuất TIFF tấm 2/7...');
+    assert.deepEqual(tiffSummary([]), []);
+    assert.deepEqual(tiffSummary(['a 01.tif', 'a 02.tif']), ['Đã xuất 2 file TIFF (CMYK, LZW):', '- a 01.tif', '- a 02.tif']);
+    assert.deepEqual(summaryTail(['XL'], ['a 01.tif']), ['Bỏ qua size chưa nhảy size ở bước 1: XL', 'Đã xuất 1 file TIFF (CMYK, LZW):', '- a 01.tif']);
+    const r = { out: 'o.pdf', counts: new Map([['S', 1]]), parts: 2, sheets: 1, skipped: [], tiffs: ['o 01.tif'] };
+    assert.match(summary(r), /o\.pdf\nĐã xuất 1 file TIFF \(CMYK, LZW\):\n- o 01\.tif$/);
+});
+
+test('main prints a line per TIFF sheet as it is written', async () => {
+    const printed = [];
+    const runner = async options => {
+        assert.equal(options.tiff, true);
+        options.onTiff(1, 1);
+        return { out: 'o.pdf', counts: new Map([['S', 1]]), parts: 2, sheets: 1, skipped: [], tiffs: ['o 01.tif'] };
+    };
+    assert.equal(await main(['m.json', 'l.csv', '--tiff'], { print: l => printed.push(l), runner }), 0);
+    assert.equal(printed[0], 'Đang xuất TIFF tấm 1/1...');
+    assert.match(printed[1], /- o 01\.tif$/);
 });

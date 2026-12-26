@@ -13,6 +13,8 @@ const { readRapShapes } = require('../../readers/rap');
 const { parseOrders } = require('../../orders/print_command');
 const { selectOrders } = require('../../orders/select');
 const { writePdf } = require('../../writer/document');
+const { writeTiffs } = require('../../tiff/export');
+const { DEFAULT_DPI } = require('../../tiff/options');
 const { FILE_IO, fontPath, readFont } = require('../nhay_size/run');
 const { xepDonSoLuong } = require('./xep_don_so_luong');
 
@@ -62,9 +64,17 @@ async function run(options, io = FILE_IO, env = process.env, nest = undefined) {
     const { timeLimit, shirtsFirst, bySize, onProgress } = options;
     const result = await xepDonSoLuong({ design, shapes, font, rapName: manifest.rap, manifest, orders },
         { timeLimit, shirtsFirst, bySize, onProgress }, nest);
-    const out = outputPath(options);
-    io.writeFile(out, await writePdf(result.pages));
-    return { out, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped };
+    const { out, tiffs } = await writeSheets(result.pages, options, io);
+    return { out, tiffs, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped };
 }
 
-module.exports = { DEFAULT_RAP_DIR, readManifest, designPath, rapPath, outputPath, readStep2Design, run };
+// The sheets written as a PDF at outputPath, and with --tiff as one TIFF per sheet
+// next to it (options.onTiff(n, count) before each). Returns { out, tiffs }.
+async function writeSheets(pages, options, io) {
+    const out = outputPath(options), pdf = await writePdf(pages);
+    io.writeFile(out, pdf);
+    const tiffs = options.tiff ? await writeTiffs(pdf, out, options.dpi ?? DEFAULT_DPI, io.openSink, options.onTiff) : [];
+    return { out, tiffs };
+}
+
+module.exports = { DEFAULT_RAP_DIR, readManifest, designPath, rapPath, outputPath, readStep2Design, writeSheets, run };

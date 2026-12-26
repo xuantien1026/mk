@@ -5,6 +5,7 @@ const path = require('node:path');
 const { designPdf, aiPdf, zstdBlocks } = require('../../helpers/pdf_fixtures');
 const { realSquare } = require('../../helpers/native_text');
 const { blockFont } = require('../../helpers/fonts');
+const { memorySink } = require('../../helpers/tiff_reader');
 
 const DRAW = '0 0 m 100 150 l S';
 const SO_DRAW = '7 7 m 8 8 l S';
@@ -48,7 +49,8 @@ function memoryIo(map) {
             if (!map.has(f)) throw new Error(`ENOENT: ${f}`);
             return map.get(f);
         },
-        writeFile: (f, data) => written.set(f, data)
+        writeFile: (f, data) => written.set(f, data),
+        openSink: f => { const sink = memorySink(); written.set(f, sink); return sink; }
     };
 }
 

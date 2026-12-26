@@ -108,16 +108,14 @@ output:
   whole. A small TIFF writer of our own (CMYK, LZW or Deflate, strips) is tested
   like everything else. Files over 4 GB would need BigTIFF.
 
-Open questions:
+Decisions (phase 7.8):
 
-- **Resolution:** which dpi do the printers use?
-- **Colour:** CMYK (the designs' colours) or RGB?
-- **Compression:** which ones does Maintop accept? LZW is the safest. Uncompressed
-  TIFFs of 1–4 GB per sheet are possible but heavy.
-- **Licence:** MuPDF is AGPL-3.0. Using it inside our own internal service is
-  generally fine; if the service were ever offered to outside users, the AGPL
-  requires publishing our source, or buying Artifex's commercial licence.
-  Permissive alternatives (PDFium) render RGB only.
+- **Resolution:** chosen per run, `--dpi` (72–1200, default 150).
+- **Colour:** CMYK, the designs' own values.
+- **Compression:** LZW.
+- **Licence:** MuPDF (AGPL-3.0) is used, for internal use only. If the pipeline
+  were ever offered to outside users, the AGPL would require publishing our
+  source, or buying Artifex's commercial licence.
 
 ## Phases
 
@@ -295,7 +293,21 @@ Each phase is reviewed before the next, as in phases 1–6.
       reported on its back and pant.
 - **7.7 Checks against Illustrator.** The same order through both pipelines,
   compared part by part (positions, sheet counts) and by rendering.
-- **7.8 TIFF output.** MuPDF rendering in strips, our TIFF writer, `--tiff` on
-  both Step-2 commands (answers to the TIFF questions needed first).
+- **7.8 TIFF output.** *(done, under review)*
+  - `--tiff [--dpi 150]` on both Step-2 commands: besides the PDF, one CMYK LZW
+    TIFF per sheet, "<name> 01.tif"... next to it.
+  - `tiff/lzw`: TIFF's LZW, written to match libtiff step by step; byte-identical
+    to libtiff on inputs covering every code width and table reset (golden
+    hashes in the tests).
+  - `tiff/tiff`: baseline TIFF 6.0, little-endian, 8-bit CMYK (InkSet CMYK),
+    about 1 MB strips, resolution tags; streamed: header, strips, then the tag
+    directory, patched into the header. Over 4 GB stops with an error asking
+    for a lower dpi (classic TIFF's limit).
+  - `tiff/render`: MuPDF (`mupdf` 1.28.6, WebAssembly) records each sheet once,
+    then draws it band by band (about 64 MB) into CMYK on white, so a sheet is
+    never held whole. UserUnit sheets render at full size.
+  - Checked on S2883 NAM (thu-tu, 7 sheets, 150 dpi): about 15–20 s and 10–26 MB
+    per sheet; Pillow/libtiff opens the files (CMYK, 9390 × 26804, 150 dpi,
+    LZW) and they match MuPDF's own render of the PDF.
 
 Then the server worker (`adobe-free-migration-plan.md` phase 3).

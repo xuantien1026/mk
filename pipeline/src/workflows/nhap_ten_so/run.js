@@ -16,9 +16,8 @@ const { fieldsOfParts } = require('../../fields/overlay');
 const { fontDir, fontsIn, requireFont } = require('../../text/font_dir');
 const { parseOrders } = require('../../orders/print_command');
 const { selectOrders } = require('../../orders/select');
-const { writePdf } = require('../../writer/document');
 const { FILE_IO, fontPath, readFont } = require('../nhay_size/run');
-const { readManifest, designPath, rapPath, outputPath } = require('../xep_don_so_luong/run');
+const { readManifest, designPath, rapPath, writeSheets } = require('../xep_don_so_luong/run');
 const { nhapTenSo } = require('./nhap_ten_so');
 
 // The design's digit sets: name -> (digit -> element), for those it has.
@@ -58,9 +57,8 @@ async function run(options, io = FILE_IO, env = process.env, nest = undefined) {
     const result = await nhapTenSo(
         { design, fields, digitSets, fontOf: fontLookup(options, env, io), shapes, font, rapName: manifest.rap, manifest, orders },
         { layout, timeLimit, shirtsFirst, bySize, onProgress, allowMissingSo }, nest);
-    const out = outputPath(options);
-    io.writeFile(out, await writePdf(result.pages));
-    return { out, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped, warnings: result.warnings };
+    const { out, tiffs } = await writeSheets(result.pages, options, io);
+    return { out, tiffs, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped, warnings: result.warnings };
 }
 
 module.exports = { readDigitSets, readNamedDesign, fontLookup, run };

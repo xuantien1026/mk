@@ -13,13 +13,15 @@ const { parseFont } = require('../../text/font');
 const { writePdf } = require('../../writer/document');
 const { nhaySize } = require('./nhay_size');
 const { manifestOf } = require('./manifest');
+const { fileSink } = require('../../tiff/file_sink');
 
 // Myriad Pro, as nhay_size.jsx uses; it ships with Illustrator, not with this code.
 const DEFAULT_FONT = 'C:/Program Files/AI/Adobe Illustrator 2023/Support Files/Required/Fonts/MyriadPro-Regular.otf';
 const FILE_IO = Object.freeze({
     readFile: f => fs.readFileSync(f),
     writeFile: (f, data) => fs.writeFileSync(f, data),
-    readdir: d => fs.readdirSync(d)
+    readdir: d => fs.readdirSync(d),
+    openSink: f => fileSink(f)
 });
 
 // --font, else $MK_SIZE_FONT, else Illustrator's Myriad Pro.

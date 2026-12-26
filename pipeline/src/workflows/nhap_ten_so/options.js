@@ -3,10 +3,11 @@
 
 const { parseTime } = require('../xep_don_so_luong/options');
 const { LAYOUT, DEFAULT_LAYOUT } = require('./layouts');
+const { TIFF_FLAGS, TIFF_SWITCHES, TIFF_USAGE, checkTiff } = require('../../tiff/options');
 
 const USAGE = 'Usage: nhap_ten_so <nhay_size manifest .json> <lệnh in .csv> [--design D.ai] [--rap R.ai] '
     + '[--form NAM|NU] [--mau MAU] [--layout toi-uu|nhanh|thu-tu] [--time 60] [--shirts-first] [--by-size] '
-    + '[--allow-missing-so] [--fonts DIR] [--font F.otf] [--out out.pdf]';
+    + `[--allow-missing-so] [--fonts DIR] [--font F.otf] [--out out.pdf] ${TIFF_USAGE}`;
 
 function parseLayout(text) {
     if (!Object.values(LAYOUT).includes(text)) throw new Error(`--layout là một trong ${Object.values(LAYOUT).join(', ')}, không phải "${text}"`);
@@ -22,9 +23,10 @@ const FLAGS = {
     '--time': (o, v) => ({ ...o, timeLimit: parseTime(v) }),
     '--fonts': (o, v) => ({ ...o, fonts: v }),
     '--font': (o, v) => ({ ...o, font: v }),
-    '--out': (o, v) => ({ ...o, out: v })
+    '--out': (o, v) => ({ ...o, out: v }),
+    ...TIFF_FLAGS
 };
-const SWITCHES = { '--shirts-first': 'shirtsFirst', '--by-size': 'bySize', '--allow-missing-so': 'allowMissingSo' };
+const SWITCHES = { '--shirts-first': 'shirtsFirst', '--by-size': 'bySize', '--allow-missing-so': 'allowMissingSo', ...TIFF_SWITCHES };
 // The nester's own options, which mean nothing to the other layouts.
 const NEST_ONLY = ['--time', '--shirts-first', '--by-size'];
 
@@ -39,7 +41,7 @@ function checkNestOnly(o, given) {
 // args: what follows the script name. The manifest and the CSV are required, in
 // that order, anywhere among the flags.
 function parseArgs(args) {
-    let o = { layout: DEFAULT_LAYOUT, shirtsFirst: false, bySize: false, allowMissingSo: false };
+    let o = { layout: DEFAULT_LAYOUT, shirtsFirst: false, bySize: false, allowMissingSo: false, tiff: false };
     const positional = [], given = [];
     for (let i = 0; i < args.length; i++) {
         const a = args[i];
@@ -53,6 +55,7 @@ function parseArgs(args) {
     }
     if (positional.length !== 2) throw new Error(USAGE);
     checkNestOnly(o, given);
+    checkTiff(o, given);
     return { ...o, manifest: positional[0], orders: positional[1] };
 }
 
