@@ -4,7 +4,8 @@
   "description": "Headless (no Illustrator) production pipeline, built from small tested primitives.",
   "type": "commonjs",
   "bin": {
-    "nhay_size": "bin/nhay_size.js"
+    "nhay_size": "bin/nhay_size.js",
+    "xep_don_so_luong": "bin/xep_don_so_luong.js"
   },
   "engines": {
     "node": ">=26.15.1"

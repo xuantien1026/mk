@@ -18,9 +18,12 @@ const PART = Object.freeze({
 // Pre-drawn number sets carried over unscaled.
 const SO_VECTOR = Object.freeze(['SO_AO', 'SO_QUAN']);
 
+// Personalisation fields: top-level layers drawn over a part (the name and the number).
+const FIELD = Object.freeze({ TEN: 'TEN', SO: 'SO' });
+
 // Positions in the outline (rập) file's shape names: {size}_{position}[_{style}].
 const POSITION = Object.freeze({
     BACK: 'SAU', FRONT: 'TRUOC', SLEEVE: 'TAY', PANT: 'QUAN', PANT1: 'QUAN1', PANT2: 'QUAN2'
 });
 
-module.exports = { SIZES, PART, SO_VECTOR, POSITION };
+module.exports = { SIZES, PART, SO_VECTOR, FIELD, POSITION };

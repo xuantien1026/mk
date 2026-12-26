@@ -48,3 +48,9 @@ test('layersOnPage splits drawn layers into known and unknown', async () => {
 test('pageProblems is empty for a page with one new part', () => {
     assert.deepEqual(pageProblems(1, { known: ['THAN_SAU'], unknown: [] }, new Map()), []);
 });
+
+test('the TEN and SO layers may draw over a part', async () => {
+    const doc = await designPdf([{ size: [10, 10], layers: [['THAN_SAU', DRAW], ['TEN', DRAW], ['SO', DRAW]] }]);
+    assert.deepEqual(layersOnPage(doc.getPage(0), KNOWN), { known: ['THAN_SAU'], unknown: [] });
+    assert.deepEqual([...readDesign(doc, KNOWN).keys()], ['THAN_SAU']);
+});

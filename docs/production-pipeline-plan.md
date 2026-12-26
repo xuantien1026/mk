@@ -144,7 +144,7 @@ Each phase ends with green tests at 100% and stops for review.
    - Visual check against Illustrator's `S2883 SIZE.ai`: the same row structure.
      That file's PDF preview is cut off at 508 cm and it used short sleeves, so it
      is not an exact comparison.
-7. **Step 2 workflows.** *(7.1–7.2 done, 7.3 under review)*
+7. **Step 2 workflows.** *(7.1–7.3 done, 7.4 under review)*
    - Planned in [`step2-pipeline-plan.md`](step2-pipeline-plan.md): `nhap_ten_so`,
      `xep_nhanh`, `xep_toi_uu` and `xep_don_so_luong`, in sub-phases 7.1–7.7.
    - 7.1 `orders/`:
@@ -156,6 +156,7 @@ Each phase ends with green tests at 100% and stops for review.
    - 7.2 `sheets/`: sheet geometry, nhap_ten_so's product packing, layout engine 1
      and one page per sheet (see the Step 2 plan).
    - 7.3 layout engine 2: parts traced into nester jobs and nested in-process.
+   - 7.4 `bin/xep_don_so_luong.js`: the first full Step-2 command (quantity orders).
    - Then the server worker (see `adobe-free-migration-plan.md` Phase 3).
 
 ## Known gaps carried from the POC (to settle in the phase noted)

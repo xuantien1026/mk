@@ -10,6 +10,11 @@ npm test     # runs every test/**/*.test.js and fails below 100% line/branch/fun
 
 # size grading (nhay_size): writes "<design> SIZE.pdf" and its JSON manifest beside the design
 node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,L [--variant TAY=BO] [--font F.otf] [--out out.pdf]
+
+# quantity orders (xep_don_so_luong): rebuilds the parts from the design and rập files the
+# manifest names (rập from --rap, $MK_RAP_DIR or MK/file_rap), nests them, writes
+# "<print command> XEP.pdf", one page per 159 × 500 cm sheet
+node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [--mau 1] [--time 60] [--shirts-first] [--by-size]
 ```
 
 ```
@@ -17,7 +22,7 @@ src/
   geometry/   matrix · bounds · bezier · path · scanline · trace  (pure math on points and paths)
   elements/   element (constructors) · bounds · visible_bounds · transform · walk  (the element tree and its primitives)
   domain/     names · rap_names · garment · units          (the business's naming rules)
-  readers/    pdf · ai_private · native_lines · native_path
+  readers/    pdf · ai_private · native_lines · native_path · strip_layers
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
               pdf_content · design                           (design file -> placed parts)
   writer/     format · path_ops · paint_ops · element_ops    (elements -> content-stream lines)
@@ -32,7 +37,8 @@ src/
   workflows/
     nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
                 nhay_size · manifest · run · cli
-bin/          nhay_size.js                                   (the command)
+    xep_don_so_luong/  pieces · xep_don_so_luong · options · run · cli  (quantity orders)
+bin/          nhay_size.js · xep_don_so_luong.js             (the commands)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

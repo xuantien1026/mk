@@ -170,8 +170,27 @@ Each phase is reviewed before the next, as in phases 1–6.
     generations pay for the shapes' NFPs (382 after two layouts). With a 30 s
     limit, that order only finished the first generation. The jsx flow has the
     same cost.
-- **7.4 Quantity orders (`xep_don_so_luong`).** The first full Step-2 command:
-  manifest → parts (decision 1) → quantities → nested sheets → PDF.
+- **7.4 Quantity orders (`xep_don_so_luong`).** *(done, under review)*
+  - The command `bin/xep_don_so_luong.js <manifest> <lệnh in.csv>` runs headlessly from
+    nhay_size's manifest. It reads the design (next to the manifest, or
+    `--design`) and the rập file (`--rap`, `$MK_RAP_DIR`, or `MK/file_rap`), then
+    rebuilds each size's parts with nhay_size's own code (decision 1).
+  - Per size, every piece's shirt parts come first, then every piece's pant parts.
+    The parts are nested (7.3) and written one trimmed page per sheet (7.2).
+    `--form`/`--mau` replace the dialogs; `--time`, `--shirts-first` and
+    `--by-size` replace the nest options dialog. Progress is printed for each
+    generation.
+  - The design's TEN and SO layers (decision 2; the design reader now accepts them
+    over a part) are cut out of the design's content streams at load
+    (`readers/strip_layers`), so no viewer or RIP can print them. A quantity order
+    prints neither.
+  - Sizes ordered but not prepared in Step 1 are skipped as in the jsx, but now
+    reported.
+  - Real run: S2883 S–5XL manifest + `lenhsoluong.csv` (NAM): XL×5 and 2XL×5, 60
+    parts on 4 sheets in 62 s with `--time 60`. The 5–13 KID rows were skipped
+    and reported. S2883 predates decision 2: its SO is drawn inside the part
+    layers, so its numbers still print. A design with SO on its own layer loses
+    them (tested on a fixture).
 - **7.5 Fields.** Reading TEN / SO from their layers; text drawn as outlines,
   centred on the placeholder (decision 4), with TEN squeezed
   to `CUSTOMER_NAME_MAX_WIDTH`; the vector digits; the " NU" SIZE label.

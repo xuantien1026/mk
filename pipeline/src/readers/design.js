@@ -1,17 +1,22 @@
 // A design file saved by the pipeline's convention:
 //   - each part on its own top-level layer named after it (THAN_TRUOC, TAY_TRAI, ...)
 //   - each part on its own artboard, which is the part's fit box
+//   - the name and the number (TEN, SO) on their own top-level layers, over a part
 //   - saved with "Create PDF Compatible File" on
 // Each artboard is a PDF page; a page belongs to the one known layer that draws on it.
 'use strict';
 
+const { FIELD } = require('../domain/names');
 const { makePlaced } = require('../elements/element');
 const { pageContentText, layerNamesOfPage, drawingPerLayer } = require('./pdf_content');
 
-// The layers that draw something on a page, split into known and unknown names.
+const FIELD_NAMES = Object.values(FIELD);
+
+// The layers that draw something on a page, split into known and unknown names
+// (the field layers are neither: they may draw over any part).
 function layersOnPage(page, knownNames) {
     const amounts = drawingPerLayer(pageContentText(page), layerNamesOfPage(page));
-    const drawn = Object.keys(amounts).filter(n => amounts[n] > 0);
+    const drawn = Object.keys(amounts).filter(n => amounts[n] > 0 && !FIELD_NAMES.includes(n));
     return {
         known: drawn.filter(n => knownNames.includes(n)),
         unknown: drawn.filter(n => !knownNames.includes(n))
