@@ -17,6 +17,7 @@ function makeEnv() {
     }
 
     include('lib/names.jsx');
+    include('lib/design_parts.jsx');
     include('lib/validate.jsx');
     return context;
 }
