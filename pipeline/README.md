@@ -21,6 +21,7 @@ src/
               sources · embed · page · document              (placed pages as forms, PDF bytes)
   text/       font · glyph_path · text_path                  (text as outlines)
   label/      placement · size_label                         (the SIZE label and where it goes)
+  layout/     align · stack · sheet · crop                   (rows, columns, the sheet, the page box)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

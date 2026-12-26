@@ -68,7 +68,7 @@ Each phase ends with green tests at 100% and stops for review.
    - Tests read the written PDFs back. A real-data smoke run (S2883 + rập, M size,
      composed from the primitives only) renders correctly: fit, clip, fade, mirror
      and outline bands.
-4. **Text and the SIZE label.** *(done, under review)* Adds `opentype.js`.
+4. **Text and the SIZE label.** *(done)* Adds `opentype.js`.
    - `text/font`, `glyph_path`, `text_path`: fonts from files or bytes, and text as
      outlines (Illustrator's createOutline): y flipped up, quadratic curves turned
      into exact cubics.
@@ -88,8 +88,24 @@ Each phase ends with green tests at 100% and stops for review.
    - `elements/transform`: new `bakeShape` primitive.
    - Tests use fonts built in memory. A Myriad Pro check runs when Illustrator's
      copy is present. The font path is configured in phase 6.
-5. **Layout.** Row and column primitives (place side by side, stack, centre within a
-   width), canvas wrapping (`fitRow`), and the output size limits.
+5. **Layout.** *(done, under review)*
+   - `layout/align`: where an item sits in a larger span (left/top, center,
+     right/bottom).
+   - `layout/stack`: `row` (side by side, aligned top, center or bottom) and
+     `column` (stacked, aligned left, center or right). Each returns a group with
+     its top-left at (0, 0), so they nest: the shirt row is
+     `row([front, back, column([leftSleeve, rightSleeve])])`. A test checks this
+     against nhay_size.jsx's own arithmetic.
+   - `layout/sheet`: the jsx numbers (575 cm sheet, 160 cm columns 10 cm apart,
+     3 mm spacing, 1.5 mm row padding, 10 mm crop margin) and `flowRows`, the
+     jsx's `fitRow`. Rows go down a column, centred in it (or padding in from its
+     left edge, for SO_AO / SO_QUAN). A row that would cross the bottom starts a
+     new column, and running out of columns gives the jsx's Vietnamese error. The
+     first row of a column always stays, as in the jsx.
+   - `layout/crop`: the used box plus a margin, and the 14400 pt viewer-limit check.
+   - Smoke run (S2883 + BÓNG ĐÁ NAM, S–5XL, right sleeve built from the mirrored
+     rập shape): S–4XL fill the first column, 5XL starts the second. The page is
+     3531 × 5474 mm (15 MB), and "5XL" reads correctly on the mirrored sleeve.
 6. **nhay_size workflow and CLI.**
    - The workflow is composed from phases 1–5: size, then parts, then
      `fitTo` + `clip` + label + outline, then layout, then write.
@@ -118,6 +134,11 @@ Each phase ends with green tests at 100% and stops for review.
 - Strokes inside the design scale with it (Illustrator's resize kept stroke widths):
   a placed page is drawn through one matrix, so its strokes stretch too. This is
   visible only on stroked art; decide whether it matters.
+- Phase 6: rows wider than the 160 cm column overflow it on both sides, as in the
+  jsx. For S2883, rows from XL up are wider (4XL is 178 cm, so it starts 9 cm left
+  of the sheet). If two neighbouring columns both start with a row more than 10 cm
+  too wide, the rows overlap. Decide whether the column width is a hard limit (the
+  fabric roll?) or whether columns should be as wide as their widest row.
 - Phase 6: PDF viewers such as Acrobat limit pages to 14400 pt (5.08 m) per side
   unless the page sets a UserUnit. The 575 cm canvas is larger, so the cropped output
   must stay under that, or the page writer must add UserUnit scaling.
