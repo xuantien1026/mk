@@ -9,7 +9,7 @@ Requires Node 26.15.1 or newer (the latest LTS; see `.node-version`).
 npm test     # runs every test/**/*.test.js and fails below 100% line/branch/function coverage
 
 # size grading (nhay_size): writes "<design> SIZE.pdf" and its JSON manifest beside the design
-node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,L [--variant TAY=BO] [--font F.otf] [--out out.pdf]
+node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,L [--variant TAY=BO] [--order-code MK2611-1] [--font F.otf] [--out out.pdf]
 
 # quantity orders (xep_don_so_luong): rebuilds the parts from the design and rập files the
 # manifest names (rập from --rap, $MK_RAP_DIR or MK/file_rap), nests them, writes
@@ -18,7 +18,7 @@ node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [
 
 # named orders (nhap_ten_so): one garment per row with its name and number (fonts from
 # --fonts, $MK_FONTS or MK/fonts), laid out nested (default), on shelves or in order
-node bin/nhap_ten_so.js "S2883 SIZE.json" lenhsanxuat.csv --form NAM [--layout toi-uu|nhanh|thu-tu] [--fonts DIR]
+node bin/nhap_ten_so.js "S2883 SIZE.json" lenhsanxuat.csv --form NAM [--layout toi-uu|nhanh|thu-tu] [--fonts DIR] [--allow-missing-so]
 ```
 
 ```
@@ -46,7 +46,7 @@ src/
     nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
                 nhay_size · manifest · run · cli
     xep_don_so_luong/  pieces · xep_don_so_luong · options · run · cli  (quantity orders)
-    nhap_ten_so/  pieces · layouts · nhap_ten_so · options · run · cli  (named orders)
+    nhap_ten_so/  pieces · layouts · checks · nhap_ten_so · options · run · cli  (named orders)
 bin/          nhay_size.js · xep_don_so_luong.js · nhap_ten_so.js  (the commands)
 ```
 

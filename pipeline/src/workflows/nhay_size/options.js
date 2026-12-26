@@ -4,7 +4,7 @@
 const { SIZES } = require('../../domain/names');
 
 const USAGE = 'Usage: nhay_size --design D.ai --rap R.ai --sizes S,M,L '
-    + '[--variant TRUOC=TIM ...] [--font F.otf] [--out out.pdf]';
+    + '[--variant TRUOC=TIM ...] [--order-code MK2611-1] [--font F.otf] [--out out.pdf]';
 
 // "S, M,L" -> ['S', 'M', 'L']; every size must be a known one.
 function parseSizes(text) {
@@ -31,6 +31,7 @@ const FLAGS = {
         const [position, style] = parseVariant(v);
         return { ...o, variants: { ...o.variants, [position]: style } };
     },
+    '--order-code': (o, v) => ({ ...o, orderCode: v.trim() }),
     '--font': (o, v) => ({ ...o, font: v }),
     '--out': (o, v) => ({ ...o, out: v })
 };

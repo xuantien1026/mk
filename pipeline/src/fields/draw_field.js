@@ -19,11 +19,21 @@ function centredRun(font, value, placeholder) {
     return transformPath(textPath(font, value), [1, 0, 0, 1, shift, 0]);
 }
 
+// How wide the value prints unsqueezed, in part units.
+function fieldWidth(field, font, value) {
+    return advance(font, value) * Math.hypot(field.matrix[0], field.matrix[1]);
+}
+
+// Whether the value is wider than maxWidth (0: no limit), so drawField squeezes it.
+function isSqueezed(field, font, value, maxWidth) {
+    return maxWidth > 0 && fieldWidth(field, font, value) > maxWidth;
+}
+
 // The field's text-space -> part matrix, squeezed horizontally about the
 // placeholder's centre when the value would be wider than maxWidth (part units).
 function fittedMatrix(field, font, value, maxWidth) {
-    const width = advance(font, value) * Math.hypot(field.matrix[0], field.matrix[1]);
-    if (!(maxWidth > 0) || width <= maxWidth) return field.matrix;
+    if (!isSqueezed(field, font, value, maxWidth)) return field.matrix;
+    const width = fieldWidth(field, font, value);
     const centre = applyToPoint(field.matrix, [advance(font, field.placeholder) / 2, 0]);
     return compose(about(scaling(maxWidth / width, 1), centre), field.matrix);
 }
@@ -35,4 +45,4 @@ function drawField(field, value, font, maxWidth = 0) {
     return field.appearance.map(paint => makeShape(path, paint, field.layer));
 }
 
-module.exports = { advance, centredRun, fittedMatrix, drawField };
+module.exports = { advance, centredRun, fieldWidth, isSqueezed, fittedMatrix, drawField };

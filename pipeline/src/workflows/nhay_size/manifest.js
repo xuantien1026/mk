@@ -19,8 +19,9 @@ function partsOf(tree) {
         .map(({ element, outer }) => ({ name: element.name, ...element.info, outlineMm: boxMm(elementBounds(element, outer)) }));
 }
 
-function manifestOf({ design, rap, sizes, variants, tree, box, userUnit = 1 }) {
-    return { design, rap, sizes, variants, pageMm: boxMm(box), userUnit, instances: partsOf(tree) };
+// orderCode: the code on the labels ('' when none), which Step 2 prints again.
+function manifestOf({ design, rap, sizes, variants, orderCode = '', tree, box, userUnit = 1 }) {
+    return { design, rap, sizes, variants, orderCode, pageMm: boxMm(box), userUnit, instances: partsOf(tree) };
 }
 
 module.exports = { boxMm, partsOf, manifestOf };

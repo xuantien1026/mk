@@ -11,6 +11,7 @@ const { variantsOf } = require('../nhay_size/variants');
 const { unpreparedSizes, chosenStyles } = require('../xep_don_so_luong/xep_don_so_luong');
 const { orderParts, frontNumbered, namedProducts } = require('./pieces');
 const { layoutNamed } = require('./layouts');
+const { missingNumbers, checkNumbers, runWarnings } = require('./checks');
 
 // size -> its rows, for the sizes prepared in Step 1.
 function rowsOf(orders, sizes) {
@@ -20,20 +21,23 @@ function rowsOf(orders, sizes) {
 }
 
 // inputs: { design, fields (part name -> { TEN, SO }), fontOf, shapes, font, rapName,
-// manifest (nhay_size's), orders }. options: layoutNamed's. nest: the nester, for
-// tests. Returns { counts (size -> garments), parts, layout, pages, skipped }.
-async function nhapTenSo({ design, fields, fontOf, shapes, font, rapName, manifest, orders }, options = {}, nest = undefined) {
+// manifest (nhay_size's), orders }. options: layoutNamed's, plus allowMissingSo. nest:
+// the nester, for tests. Returns { counts (size -> garments), parts, layout, pages,
+// skipped, warnings (text) }.
+async function nhapTenSo({ design, fields, fontOf, shapes, font, rapName, manifest, orders }, { allowMissingSo = false, ...options } = {}, nest = undefined) {
     const groups = rowsOf(orders, manifest.sizes);
     const garment = requireGarment([...design.keys()]);
+    checkNumbers(missingNumbers(garment, fields, groups), allowMissingSo);
     const variants = variantsOf(shapes.keys(), chosenStyles(manifest.variants));
-    const context = { design, fields, fontOf, shapes, variants, font, rapName };
+    const context = { design, fields, fontOf, shapes, variants, font, rapName, orderCode: manifest.orderCode ?? '' };
     const products = namedProducts(groups, order => orderParts(context, garment, order), frontNumbered(fields));
     const layout = await layoutNamed(products, options, nest);
     const pages = sheetPages(layout, item => item.element, { trim: true });
     return {
         counts: new Map([...groups].map(([size, rows]) => [size, rows.length])),
         parts: products.flatMap(p => p.parts), layout, pages,
-        skipped: unpreparedSizes(orders, manifest.sizes)
+        skipped: unpreparedSizes(orders, manifest.sizes),
+        warnings: runWarnings(layout)
     };
 }
 

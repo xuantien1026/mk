@@ -73,7 +73,7 @@ test('FILE_IO reads, writes and lists real files', async () => {
 
 test('run reads the files, writes the PDF and its manifest, and reports them', async () => {
     const io = memoryIo(await inputs());
-    const result = await run({ design: 'in/D.ai', rap: 'in/R.ai', sizes: ['S', 'M'], variants: {}, font: 'f.otf' }, io, {});
+    const result = await run({ design: 'in/D.ai', rap: 'in/R.ai', sizes: ['S', 'M'], variants: {}, font: 'f.otf', orderCode: 'MLX' }, io, {});
     const out = path.join('in', 'D SIZE.pdf');
     assert.equal(result.out, out);
     assert.equal(result.manifestFile, path.join('in', 'D SIZE.json'));
@@ -82,6 +82,7 @@ test('run reads the files, writes the PDF and its manifest, and reports them', a
     assert.deepEqual(manifest, result.manifest);
     assert.equal(manifest.design, 'D.ai');
     assert.equal(manifest.rap, 'R.ai');
+    assert.equal(manifest.orderCode, 'MLX');
     assert.deepEqual(manifest.instances.map(i => i.name), ['S_FRONT', 'S_BACK', 'M_FRONT', 'M_BACK']);
     const pdf = await PDFDocument.load(io.written.get(out));
     assert.equal(pdf.getPageCount(), 1);

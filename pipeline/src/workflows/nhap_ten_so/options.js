@@ -6,7 +6,7 @@ const { LAYOUT, DEFAULT_LAYOUT } = require('./layouts');
 
 const USAGE = 'Usage: nhap_ten_so <nhay_size manifest .json> <lệnh in .csv> [--design D.ai] [--rap R.ai] '
     + '[--form NAM|NU] [--mau MAU] [--layout toi-uu|nhanh|thu-tu] [--time 60] [--shirts-first] [--by-size] '
-    + '[--fonts DIR] [--font F.otf] [--out out.pdf]';
+    + '[--allow-missing-so] [--fonts DIR] [--font F.otf] [--out out.pdf]';
 
 function parseLayout(text) {
     if (!Object.values(LAYOUT).includes(text)) throw new Error(`--layout là một trong ${Object.values(LAYOUT).join(', ')}, không phải "${text}"`);
@@ -24,7 +24,7 @@ const FLAGS = {
     '--font': (o, v) => ({ ...o, font: v }),
     '--out': (o, v) => ({ ...o, out: v })
 };
-const SWITCHES = { '--shirts-first': 'shirtsFirst', '--by-size': 'bySize' };
+const SWITCHES = { '--shirts-first': 'shirtsFirst', '--by-size': 'bySize', '--allow-missing-so': 'allowMissingSo' };
 // The nester's own options, which mean nothing to the other layouts.
 const NEST_ONLY = ['--time', '--shirts-first', '--by-size'];
 
@@ -39,7 +39,7 @@ function checkNestOnly(o, given) {
 // args: what follows the script name. The manifest and the CSV are required, in
 // that order, anywhere among the flags.
 function parseArgs(args) {
-    let o = { layout: DEFAULT_LAYOUT, shirtsFirst: false, bySize: false };
+    let o = { layout: DEFAULT_LAYOUT, shirtsFirst: false, bySize: false, allowMissingSo: false };
     const positional = [], given = [];
     for (let i = 0; i < args.length; i++) {
         const a = args[i];

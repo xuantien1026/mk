@@ -265,7 +265,23 @@ Each phase is reviewed before the next, as in phases 1–6.
     manifest/path helpers and the progress line.
   - Real run: S2883 S–2XL + `lenhsanxuat.csv`, NAM (15 garments, 90 parts):
     thu-tu 7 sheets, nhanh 5, toi-uu 5 (60 s); NỮ (5 garments): 2 sheets each.
-  - Open: a number wider than its panel ("33333") prints cut off, as in the jsx.
+  - Caught up with `main`'s later jsx changes (801cd80, d336263, 867583b; the
+    port had started from the 27 Oct copy). 3eda618 fixes an Illustrator-only
+    stroke bug and needs nothing here.
+    - A shirt's number is capped at the front's cut outline less 20 cm
+      (`SO_SHIRT_MARGIN`) and squeezed horizontally about its centre; the jsx did
+      this for the vector set only, the pipeline also for typed numbers (agreed
+      with the user). Pant numbers have no limit. A numbered shirt under 20 cm
+      wide is an error.
+    - Warnings after the run, every part listed by sheet and name: numbers
+      squeezed, and numbers with characters other than 0–9 (`checks`).
+    - An order with numbers but a garment kind with no SO field stops the run
+      before building, unless `--allow-missing-so` (the jsx asked).
+    - Step 1's order code (`nhay_size --order-code`) goes on every SIZE label
+      ("S - MK2611-1", then " NU"), is saved in the manifest, and Step 2 prints
+      it again in both commands.
+    - Real run, S2883 NAM thu-tu: L_6_BACK "33333" squeezed and reported; "8X"
+      reported on its back and pant.
 - **7.7 Checks against Illustrator.** The same order through both pipelines,
   compared part by part (positions, sheet counts) and by rendering.
 - **7.8 TIFF output.** MuPDF rendering in strips, our TIFF writer, `--tiff` on

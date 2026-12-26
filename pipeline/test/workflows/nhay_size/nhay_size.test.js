@@ -27,6 +27,15 @@ test('partBuilder builds a size\'s part on the chosen style, mirrored for right-
     assert.notDeepEqual(mask(right).subpaths[0].start, mask(left).subpaths[0].start);
 });
 
+test('partBuilder puts the order code on the SIZE label after the size', () => {
+    const shapes = rapShapes(['S'], [['TAY', 'BO']]);
+    const context = { design: designParts(SHIRT_PARTS), shapes, variants: { TAY: 'BO' }, font, rapName: 'r.ai' };
+    const label = part => elementBounds(part.children[0].children.at(-1));
+    const plain = label(partBuilder(context, 'S')(SLEEVES[0]));
+    const coded = label(partBuilder({ ...context, orderCode: 'MLX' }, 'S')(SLEEVES[0]));
+    assert.ok(coded.right - coded.left > 3 * (plain.right - plain.left), '"S - MLX" is much wider than "S"');
+});
+
 test('nhaySize: every size\'s parts, in order, on the variants chosen', () => {
     const shapes = rapShapes(['S', 'M'], SHIRT_SHAPES);
     const { tree, variants } = nhaySize({ design: designParts(SHIRT_PARTS), shapes, sizes: ['S', 'M'], requested: { TRUOC: 'TIM' }, font });

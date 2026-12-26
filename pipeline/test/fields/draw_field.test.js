@@ -5,7 +5,7 @@ const { assertClose } = require('../helpers/approx');
 const { makeFont } = require('../helpers/fonts');
 const { makePaint } = require('../../src/elements/element');
 const { pathBounds } = require('../../src/geometry/path');
-const { advance, centredRun, fittedMatrix, drawField } = require('../../src/fields/draw_field');
+const { advance, centredRun, fieldWidth, isSqueezed, fittedMatrix, drawField } = require('../../src/fields/draw_field');
 
 // Digits 500 units wide, ink 100..400 x 0..700.
 const { font } = makeFont(Object.fromEntries('0123456789'.split('').map(d => [d, { advance: 500, box: [100, 0, 400, 700] }])));
@@ -17,6 +17,17 @@ const field = (matrix = [100, 0, 0, 100, 200, 300]) => ({
 
 test('advance: the text\'s width at 1 em', () => {
     assert.equal(advance(font, '27'), 1);
+});
+
+test('fieldWidth: the value\'s width as it prints, unsqueezed', () => {
+    assert.equal(fieldWidth(field(), font, '27'), 100);
+    assert.equal(fieldWidth(field([0, 50, -50, 0, 0, 0]), font, '27'), 50, 'turned: the length along the baseline');
+});
+
+test('isSqueezed: wider than a limit; never without one', () => {
+    assert.equal(isSqueezed(field(), font, '27', 99), true);
+    assert.equal(isSqueezed(field(), font, '27', 100), false);
+    assert.equal(isSqueezed(field(), font, '27', 0), false);
 });
 
 test('centredRun centres the value on the placeholder\'s advance, on the baseline', () => {

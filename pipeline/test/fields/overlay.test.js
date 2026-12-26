@@ -5,7 +5,7 @@ const { makeFont } = require('../helpers/fonts');
 const { makePaint, makePlaced } = require('../../src/elements/element');
 const { pathBounds } = require('../../src/geometry/path');
 const { TEN_MAX_WIDTH } = require('../../src/domain/fields');
-const { fieldOverlay, fieldsOfParts } = require('../../src/fields/overlay');
+const { fieldLimits, fieldOverlay, numberSqueezed, fieldsOfParts } = require('../../src/fields/overlay');
 
 const { font } = makeFont({ A: { advance: 1000, box: [0, 0, 1000, 700] }, 1: { advance: 500, box: [0, 0, 500, 700] } });
 const paint = makePaint({ fill: [0, 0, 0, 1] });
@@ -40,4 +40,22 @@ test('a warped field comes as one group carrying its warp; an empty value as not
     const [ten] = fieldOverlay({ TEN: { ...field('TEN', 0, ''), warp } }, { TEN: 'A' }, () => font, { size: 'M', fit: [1, 0, 0, 1, 0, 0] });
     assert.deepEqual([ten.kind, ten.name, ten.warp, ten.children.length], ['group', 'TEN', warp, 1]);
     assert.deepEqual(fieldOverlay({ TEN: { ...field('TEN', 0, ''), warp } }, { TEN: '' }, () => font, { size: 'M', fit: [1, 0, 0, 1, 0, 0] }), []);
+});
+
+test('fieldLimits: TEN\'s by size and the number\'s own, both in the design\'s units through the fit', () => {
+    const fit = [-2, 0, 0, 1, 0, 0];   // mirrored and stretched 2x
+    assert.deepEqual(fieldLimits({ size: 'M', fit, soLimit: 300 }), { TEN: TEN_MAX_WIDTH.M / 2, SO: 150 });
+    assert.deepEqual(fieldLimits({ size: '1 KID', fit }), { TEN: 0, SO: 0 }, 'no limits');
+});
+
+test('a shirt\'s number is squeezed to its limit, and reported as squeezed', () => {
+    const fit = [1, 0, 0, 1, 0, 0], so = { SO: field('SO', 0, '1') };
+    const [squeezed] = fieldOverlay(so, { SO: '1111' }, () => font, { size: 'M', fit, soLimit: 100 });   // 4 x 50 pt
+    const b = pathBounds(squeezed.path);
+    assert.ok(Math.abs((b.right - b.left) - 100) < 1e-6);
+    assert.equal(numberSqueezed(so, { SO: '1111' }, () => font, { size: 'M', fit, soLimit: 100 }), true);
+    assert.equal(numberSqueezed(so, { SO: '11' }, () => font, { size: 'M', fit, soLimit: 100 }), false, 'fits');
+    assert.equal(numberSqueezed(so, { SO: '1111' }, () => font, { size: 'M', fit }), false, 'no limit (a pant)');
+    assert.equal(numberSqueezed(so, { SO: '' }, () => font, { size: 'M', fit, soLimit: 1 }), false, 'no number');
+    assert.equal(numberSqueezed({}, { SO: '1111' }, () => font, { size: 'M', fit, soLimit: 1 }), false, 'no SO field');
 });

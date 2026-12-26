@@ -48,7 +48,7 @@ function checkPartsFit(parts) {
 async function xepDonSoLuong({ design, shapes, font, rapName, manifest, orders }, options = {}, nest = undefined) {
     const counts = countsOf(orders, manifest.sizes);
     const garment = requireGarment([...design.keys()]);
-    const context = { design, shapes, variants: variantsOf(shapes.keys(), chosenStyles(manifest.variants)), font, rapName };
+    const context = { design, shapes, variants: variantsOf(shapes.keys(), chosenStyles(manifest.variants)), font, rapName, orderCode: manifest.orderCode ?? '' };
     const partsBySize = new Map([...counts.keys()].map(size => [size, sizeParts(context, garment, size)]));
     const parts = quantityParts(partsBySize, counts);
     checkPartsFit(parts);

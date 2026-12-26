@@ -23,8 +23,8 @@ test('parseVariant needs both halves', () => {
 
 test('parseArgs reads every flag', () => {
     const o = parseArgs(['--design', 'd.ai', '--rap', 'r.ai', '--sizes', 'S,M', '--variant', 'TRUOC=TIM',
-        '--variant', 'TAY=BO', '--font', 'f.otf', '--out', 'o.pdf']);
-    assert.deepEqual(o, { design: 'd.ai', rap: 'r.ai', sizes: ['S', 'M'], variants: { TRUOC: 'TIM', TAY: 'BO' }, font: 'f.otf', out: 'o.pdf' });
+        '--variant', 'TAY=BO', '--order-code', ' MK2611-1 ', '--font', 'f.otf', '--out', 'o.pdf']);
+    assert.deepEqual(o, { design: 'd.ai', rap: 'r.ai', sizes: ['S', 'M'], variants: { TRUOC: 'TIM', TAY: 'BO' }, orderCode: 'MK2611-1', font: 'f.otf', out: 'o.pdf' });
 });
 
 test('parseArgs needs --design, --rap and --sizes', () => {

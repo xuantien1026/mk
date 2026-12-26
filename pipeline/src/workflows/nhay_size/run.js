@@ -53,8 +53,9 @@ async function run(options, io = FILE_IO, env = process.env) {
     const shapes = readRapShapes(readNativeText(await loadPdf(io.readFile(options.rap))));
     const font = readFont(fontPath(options, env), io.readFile);
     const rapName = path.basename(options.rap);
-    const { tree, box, userUnit, variants } = nhaySize({ design, shapes, sizes: options.sizes, requested: options.variants, font, rapName });
-    const manifest = manifestOf({ design: path.basename(options.design), rap: rapName, sizes: options.sizes, variants, tree, box, userUnit });
+    const orderCode = options.orderCode ?? '';
+    const { tree, box, userUnit, variants } = nhaySize({ design, shapes, sizes: options.sizes, requested: options.variants, font, rapName, orderCode });
+    const manifest = manifestOf({ design: path.basename(options.design), rap: rapName, sizes: options.sizes, variants, orderCode, tree, box, userUnit });
     const out = outputPath(options);
     io.writeFile(out, await writePdf([{ element: tree, box, userUnit }]));
     io.writeFile(manifestPath(out), JSON.stringify(manifest, null, 2));

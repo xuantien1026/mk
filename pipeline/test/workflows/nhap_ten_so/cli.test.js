@@ -14,11 +14,19 @@ test('main runs with the parsed options, prints progress and the summary, and ex
     const runner = async options => {
         options.onProgress({ generation: 0, evaluations: 1, best: { sheets: 1, fitness: 1 }, elapsedMs: 0 });
         assert.deepEqual([options.manifest, options.orders, options.layout], ['m.json', 'l.csv', 'toi-uu']);
-        return { out: 'o.pdf', counts: new Map([['S', 1]]), parts: 6, sheets: 1, skipped: [] };
+        return { out: 'o.pdf', counts: new Map([['S', 1]]), parts: 6, sheets: 1, skipped: [], warnings: [] };
     };
     assert.equal(await main(['m.json', 'l.csv'], { print: l => printed.push(l), runner }), 0);
     assert.match(printed[0], /^Đang tìm cách xếp tốt nhất/);
     assert.match(printed[1], /^Hoàn thành!/);
+    assert.equal(printed.length, 2);
+});
+
+test('main prints the run\'s warnings after the summary, and still exits 0', async () => {
+    const printed = [];
+    const runner = async () => ({ out: 'o.pdf', counts: new Map([['S', 1]]), parts: 6, sheets: 1, skipped: [], warnings: ['W1', 'W2'] });
+    assert.equal(await main(['m.json', 'l.csv', '--layout', 'thu-tu'], { print: l => printed.push(l), runner }), 0);
+    assert.deepEqual(printed.slice(1), ['W1', 'W2']);
 });
 
 test('main prints an error and exits 1', async () => {

@@ -58,3 +58,10 @@ test('xepDonSoLuong with the real nester: every part on one sheet', async () => 
     assert.equal(r.layout.sheets, 1);
     assert.equal(r.layout.placements.length, 8);
 });
+
+test('xepDonSoLuong prints Step 1\'s order code on the labels', async () => {
+    const label = r => r.parts[0].element.children[0].children.at(-1);
+    const plain = await xepDonSoLuong(await inputs([order('S')]), {}, fakeNest);
+    const coded = await xepDonSoLuong({ ...(await inputs([order('S')])), manifest: { ...MANIFEST, orderCode: 'MLX' } }, {}, fakeNest);
+    assert.notDeepEqual(label(coded), label(plain));
+});

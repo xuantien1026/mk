@@ -11,14 +11,16 @@ const { width } = require('../../../src/geometry/bounds');
 const { variantsOf } = require('../../../src/workflows/nhay_size/variants');
 const { SHIRT } = require('../../../src/workflows/nhay_size/rows');
 const { makeFont } = require('../../helpers/fonts');
-const { rapBytes } = require('../xep_don_so_luong/fixtures');
 const { readNamedDesign } = require('../../../src/workflows/nhap_ten_so/run');
-const { orderValues, orderPartBuilder, orderParts, frontNumbered, namedProducts } = require('../../../src/workflows/nhap_ten_so/pieces');
-const { designBytes, digitFont } = require('./fixtures');
+const { orderValues, shirtNumberLimit, numberLimit, partNotes, orderPartBuilder, orderParts, frontNumbered, namedProducts } = require('../../../src/workflows/nhap_ten_so/pieces');
+const { RAP_SIDE, designBytes, rapBytes, digitFont } = require('./fixtures');
+const smallRap = require('../xep_don_so_luong/fixtures').rapBytes;
+const { mm } = require('../../../src/domain/units');
+const { PANTS_2 } = require('../../../src/workflows/nhay_size/rows');
 
 // The SIZE label's letters, N and U included.
 const box = { advance: 600, box: [50, 0, 550, 700] };
-const labelFont = makeFont({ S: box, M: box, N: box, U: box, ' ': { advance: 300, box: null } }).font;
+const labelFont = makeFont({ S: box, M: box, N: box, U: box, '-': box, ' ': { advance: 300, box: null } }).font;
 
 const row = (size, number = '', nameAbove = '', form = '') => ({ size, number, nameAbove, form });
 
@@ -71,4 +73,46 @@ test('namedProducts: size by size, every row\'s shirt then every row\'s pants; n
     ]);
     const [first] = products[1].parts;
     assert.deepEqual(first, { key: 'S_FRONT', element: 'f2', label: 'S_2_FRONT', item: { size: 'S', n: 2, side: 'FRONT', element: 'f2', order: b, numbered: true } });
+});
+
+test('shirtNumberLimit: the front\'s cut outline less 20 cm; a shirt too narrow is an error', async () => {
+    const ctx = await context();
+    assert.ok(Math.abs(shirtNumberLimit(ctx, 'S') - (RAP_SIDE + 1 - mm(200))) < 1e-6, 'the outline as cut: its 1 pt line included');
+    const shapes = readRapShapes(readNativeText(await loadPdf(await smallRap())));
+    assert.throws(() => shirtNumberLimit({ ...ctx, shapes }, 'S'), /^Error: Áo size S rộng chưa tới 20cm \(S_TRUOC\): không có chỗ cho số áo\.$/);
+});
+
+test('numberLimit: only a shirt part with a number has one', async () => {
+    const ctx = await context();
+    assert.equal(numberLimit(ctx, 'S', SHIRT[1], { SO: {} }), shirtNumberLimit(ctx, 'S'));
+    assert.equal(numberLimit(ctx, 'S', SHIRT[0], {}), 0, 'no number on it');
+    assert.equal(numberLimit(ctx, 'S', PANTS_2[0], { SO: {} }), 0, 'a pant');
+});
+
+test('partNotes: a number squeezed, or with a character other than 0-9, on a part with a number', () => {
+    const font = digitFont().font, so = { SO: { font: 'F', placeholder: '3', matrix: [10, 0, 0, 10, 0, 0], appearance: [] } };
+    const limits = { size: 'S', fit: [1, 0, 0, 1, 0, 0], soLimit: 10 };   // a digit is 6 wide
+    assert.deepEqual(partNotes(so, { SO: '12' }, () => font, limits), { squeezed: true, nonDigit: false });
+    assert.deepEqual(partNotes(so, { SO: '8X' }, () => font, limits), { squeezed: true, nonDigit: true });
+    assert.deepEqual(partNotes({}, { SO: '8X' }, () => font, limits), { squeezed: false, nonDigit: false });
+});
+
+test('orderPartBuilder squeezes a shirt\'s too-wide number, notes it, and never a pant\'s', async () => {
+    const ctx = await context();
+    const backOf = number => SHIRT.map(orderPartBuilder(ctx, row('S', number)))[1];
+    const pantOf = number => PANTS_2.map(orderPartBuilder(ctx, row('S', number)))[0];
+    const numberWidth = part => width(elementBounds(numbers(part)[0].element));
+    assert.deepEqual(backOf('10').notes, { squeezed: false, nonDigit: false });
+    const wide = backOf('1234567');
+    assert.deepEqual(wide.notes, { squeezed: true, nonDigit: false });
+    assert.ok(numberWidth(wide) < numberWidth(pantOf('1234567')) * 0.9, 'the shirt\'s number is narrower than the pant\'s');
+    assert.equal(pantOf('1234567').notes.squeezed, false);
+    assert.deepEqual(backOf('8X').notes, { squeezed: false, nonDigit: true });
+});
+
+test('orderPartBuilder puts Step 1\'s order code on the label, before NU', async () => {
+    const ctx = await context();
+    const plain = SHIRT.map(orderPartBuilder(ctx, row('S', '1', '', 'NỮ')))[0];
+    const coded = SHIRT.map(orderPartBuilder({ ...ctx, orderCode: 'MS' }, row('S', '1', '', 'NỮ')))[0];
+    assert.ok(labelWidth(coded) > labelWidth(plain) * 1.5);
 });

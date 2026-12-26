@@ -23,9 +23,11 @@ test('partsOf lists every part with its box on the sheet', () => {
 
 test('manifestOf records the inputs, the page and the parts', () => {
     const m = manifestOf({ design: 'd.ai', rap: 'r.ai', sizes: ['S'], variants: { SAU: null }, tree, box: { left: 0, bottom: 0, right: mm(200), top: mm(100) } });
-    assert.deepEqual(Object.keys(m), ['design', 'rap', 'sizes', 'variants', 'pageMm', 'userUnit', 'instances']);
+    assert.deepEqual(Object.keys(m), ['design', 'rap', 'sizes', 'variants', 'orderCode', 'pageMm', 'userUnit', 'instances']);
+    assert.equal(m.orderCode, '', 'none given');
     assert.deepEqual(m.pageMm, { left: 0, top: 100, width: 200, height: 100 });
     assert.equal(m.userUnit, 1);
     assert.equal(m.instances.length, 1);
     assert.equal(manifestOf({ tree, box: { left: 0, bottom: 0, right: 1, top: 1 }, userUnit: 10 }).userUnit, 10);
+    assert.equal(manifestOf({ tree, box: { left: 0, bottom: 0, right: 1, top: 1 }, orderCode: 'MK1' }).orderCode, 'MK1');
 });

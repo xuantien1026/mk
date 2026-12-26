@@ -13,10 +13,12 @@ function summary({ out, counts, parts, sheets, skipped }) {
 Bỏ qua size chưa nhảy size ở bước 1: ${skipped.join(', ')}` : done;
 }
 
-// Resolves to the exit code: 0 on success, 1 on any error.
+// Resolves to the exit code: 0 on success (with or without warnings), 1 on any error.
 async function main(args, { print = console.log, printError = console.error, runner = run } = {}) {
     try {
-        print(summary(await runner({ ...parseArgs(args), onProgress: p => print(progressLine(p)) })));
+        const result = await runner({ ...parseArgs(args), onProgress: p => print(progressLine(p)) });
+        print(summary(result));
+        for (const w of result.warnings) print(w);
         return 0;
     } catch (e) {
         printError(`Lỗi: ${e.message}`);

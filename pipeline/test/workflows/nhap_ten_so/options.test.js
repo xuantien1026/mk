@@ -16,10 +16,10 @@ test('checkNestOnly: the nester\'s options only with the nested layout', () => {
 });
 
 test('parseArgs: the manifest and the print command, then the flags in any order', () => {
-    assert.deepEqual(parseArgs(['m.json', 'l.csv']), { layout: 'toi-uu', shirtsFirst: false, bySize: false, manifest: 'm.json', orders: 'l.csv' });
+    assert.deepEqual(parseArgs(['m.json', 'l.csv']), { layout: 'toi-uu', shirtsFirst: false, bySize: false, allowMissingSo: false, manifest: 'm.json', orders: 'l.csv' });
     assert.deepEqual(parseArgs(['--by-size', 'm.json', '--time', '30', 'l.csv', '--shirts-first', '--form', 'NU', '--mau', '2',
-        '--design', 'd.ai', '--rap', 'r.ai', '--fonts', 'F', '--font', 'f.otf', '--out', 'o.pdf', '--layout', 'toi-uu']), {
-        layout: 'toi-uu', shirtsFirst: true, bySize: true, timeLimit: 30, form: 'NU', variant: '2', design: 'd.ai', rap: 'r.ai',
+        '--design', 'd.ai', '--rap', 'r.ai', '--fonts', 'F', '--font', 'f.otf', '--out', 'o.pdf', '--layout', 'toi-uu', '--allow-missing-so']), {
+        layout: 'toi-uu', shirtsFirst: true, bySize: true, allowMissingSo: true, timeLimit: 30, form: 'NU', variant: '2', design: 'd.ai', rap: 'r.ai',
         fonts: 'F', font: 'f.otf', out: 'o.pdf', manifest: 'm.json', orders: 'l.csv'
     });
     assert.equal(parseArgs(['m.json', 'l.csv', '--layout', 'thu-tu']).layout, 'thu-tu');

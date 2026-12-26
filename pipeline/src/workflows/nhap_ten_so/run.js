@@ -44,13 +44,13 @@ async function run(options, io = FILE_IO, env = process.env, nest = undefined) {
     const shapes = readRapShapes(readNativeText(await loadPdf(io.readFile(rapPath(options, manifest, env)))));
     const font = readFont(fontPath(options, env), io.readFile);
     const orders = selectOrders(parseOrders(io.readFile(options.orders).toString('utf8')), options);
-    const { layout, timeLimit, shirtsFirst, bySize, onProgress } = options;
+    const { layout, timeLimit, shirtsFirst, bySize, onProgress, allowMissingSo } = options;
     const result = await nhapTenSo(
         { design, fields, fontOf: fontLookup(options, env, io), shapes, font, rapName: manifest.rap, manifest, orders },
-        { layout, timeLimit, shirtsFirst, bySize, onProgress }, nest);
+        { layout, timeLimit, shirtsFirst, bySize, onProgress, allowMissingSo }, nest);
     const out = outputPath(options);
     io.writeFile(out, await writePdf(result.pages));
-    return { out, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped };
+    return { out, counts: result.counts, parts: result.parts.length, sheets: result.layout.sheets, skipped: result.skipped, warnings: result.warnings };
 }
 
 module.exports = { readNamedDesign, fontLookup, run };

@@ -10,6 +10,7 @@ const { flowRows, SHEET } = require('../../layout/sheet');
 const { usedBox, userUnitFor } = require('../../layout/crop');
 const { variantsOf } = require('./variants');
 const { requireShape, mirrorRapShape } = require('./rap_shapes');
+const { sizeLabelText } = require('../../domain/fields');
 const { buildPart } = require('./part');
 const { sizeRows, soRows } = require('./rows');
 
@@ -19,23 +20,26 @@ function specShape({ shapes, variants, rapName }, size, spec) {
     return spec.mirror ? mirrorRapShape(shape) : shape;
 }
 
-// The function rows.js calls to make a part of `size`.
+// The function rows.js calls to make a part of `size`. context.orderCode (optional)
+// goes on the SIZE label after the size.
 function partBuilder(context, size) {
     return spec => buildPart({
         design: context.design.get(spec.part),
         shape: specShape(context, size, spec),
-        size, font: context.font, name: `${size}_${spec.label}`
+        size, font: context.font, name: `${size}_${spec.label}`,
+        label: sizeLabelText(size, false, context.orderCode)
     });
 }
 
 // design: part name -> placed element (readers/design); shapes: name -> rập shape
-// (readers/rap); requested: position -> style. Returns the page { tree, box,
+// (readers/rap); requested: position -> style; orderCode: printed after the size on
+// every label, when given. Returns the page { tree, box,
 // userUnit } (the used area plus the margin; UserUnit 10 past 14400 pt) and the
 // variants used.
-function nhaySize({ design, shapes, sizes, requested = {}, font, rapName = '' }) {
+function nhaySize({ design, shapes, sizes, requested = {}, font, rapName = '', orderCode = '' }) {
     const garment = requireGarment([...design.keys()]);
     const variants = variantsOf(shapes.keys(), requested);
-    const context = { design, shapes, variants, font, rapName };
+    const context = { design, shapes, variants, font, rapName, orderCode };
     const rows = [...sizes.flatMap(size => sizeRows(garment, partBuilder(context, size))), ...soRows(design)];
     const placed = flowRows(rows);
     const box = usedBox(placed, SHEET.margin);
