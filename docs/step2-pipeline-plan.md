@@ -1,0 +1,148 @@
+# Step 2 without Illustrator: phase 7 plan
+
+Phase 7 of [`production-pipeline-plan.md`](production-pipeline-plan.md). It ports
+Step 2: turning an order into print sheets. Today that is four Illustrator scripts:
+
+| Script | Input | What it does |
+|---|---|---|
+| `nhap_ten_so.jsx` | Step-1 document + print command (CSV), one row per garment | Copies each order's parts, fills in the name (`TEN`) and number (`SO`), packs the products top to bottom onto 159 × 500 cm sheets |
+| `xep_nhanh.jsx` | a print page made by the above | Re-packs its parts: shirts and pants on shelves, sleeves into the gaps (MaxRects) |
+| `xep_toi_uu.jsx` | a print page | Re-packs its parts with the nester (`nester/`, real outlines, 0°/180°) |
+| `xep_don_so_luong.jsx` | Step-1 document + CSV of quantities | Nests every piece straight away, with no names or numbers |
+
+`lib/xep_bo_cuc_in.jsx` reads a `PRINT_OUTPUT` layer that nothing makes any more. It
+looks like an earlier version and is not ported.
+
+## What carries over unchanged
+
+These parts are already plain JavaScript with tests under `test/`. They are ported
+as they are, into the pipeline's style (small functions, 100% coverage):
+
+- The print command: `parseCsv`, `foldAscii`, `parseOrders`, and the Mẫu / FORM /
+  size / quantity filters (`lib/print_command.jsx`).
+- The sheet geometry: 159 × 500 cm sheets, 4 mm gaps, `productLayout`, the sheet
+  packer, `checkFits` (`lib/sheet_layout.jsx`).
+- Layout engine 1: `layoutSequential`, MaxRects (`lib/layout_sequential.jsx`).
+- Layout engine 2: `nester/` is called directly as a Node module. There is no
+  job.json, polling or .vbs: `nest(job)` returns the result. Kept as they are: the
+  job's shape, `soPairs`, `nestStages` and the result-to-layout step.
+- Print order: `sortPrintOrder` (`lib/output_parts.jsx`).
+
+## What changes because there is no Illustrator
+
+- **No Large Canvas.** Each sheet is 159 × 500 cm, under the 508 cm page limit, so
+  each sheet becomes one PDF page. The template file, the copy and paste, the
+  scale-factor checks and the 66-sheet limit all go away.
+- **No "rearrange a page in place".** `xep_nhanh` and `xep_toi_uu` exist because
+  the page was an Illustrator document that people open and re-run scripts on.
+  Headless, the layout engine is an option of the Step-2 command
+  (`--layout thu-tu | nhanh | toi-uu`), and the page is built once, already laid
+  out.
+- **Dialogs become flags.** The CSV file, `--form NAM|NU`, `--mau <value>`, and
+  the nester's time, shirts-first and by-size options. A missing choice is an error
+  that lists the values found, in Vietnamese, like the dialogs.
+
+## The hard part: names and numbers
+
+`nhap_ten_so` fills in the live text frames `TEN` and `SO` inside each part, then
+Illustrator draws them. The headless pipeline draws a part from its design page,
+which is a flat PDF drawing. For each field it needs to:
+
+1. remove the placeholder text from the part's drawing;
+2. know the field's box, font, size, colour and alignment;
+3. draw the order's text there as outlines (opentype.js, as for the SIZE label),
+   squeezed to `CUSTOMER_NAME_MAX_WIDTH` for TEN; or, when the design has
+   `SO_AO` / `SO_QUAN`, build the number from the vector digits
+   (`buildVectorNumber`).
+
+What the one convention-saved design (S2883) shows:
+
+- `SO` ("3") is live text on the back (`THAN_SAU`) and on a pant leg. In the PDF
+  it is a plain text object: colour, font `JerseyM54` (embedded as a subset), size
+  and position are all readable from the page content.
+- There is no marker saying which text object is `SO`. The name exists only in
+  the native data, and Illustrator's native text (the AI11 text engine) is a
+  separate, much harder format than the paths read in phase 2.
+- `JerseyM54` is not installed on this PC. The PDF only carries the glyphs that
+  were used (here "3"), so every font a design uses must be available as a file.
+
+## Decisions (settled with the user)
+
+1. **Parts are rebuilt from the design and rập files** named in the Step-1
+   manifest, with its sizes and variants. The long-term direction is no hand edits
+   after nhay_size, so the whole pipeline runs headless. Per-order changes (TEN,
+   SO, the " NU" label) happen while each part is built.
+2. **New design rule: TEN and SO text frames go on top-level layers named `TEN`
+   and `SO`.** Each is one layer across all artboards, so in the PDF every
+   page carries them as their own layers. The pipeline finds each field there,
+   reads its font, size, colour and position, and leaves it out of the part's
+   drawing.
+3. **Fonts live in one configured directory** (`--fonts <dir>` or `$MK_FONTS`),
+   matched by PostScript name. A missing font stops the run and names the font.
+4. **TEN and SO keep their position relative to the whole design**, as the jsx
+   does: Illustrator keeps the text frame where it is and changes only its
+   contents. They are not always centred (a pant leg's number usually is not).
+   - The field's anchor is read from the placeholder and is stretched with the
+     design onto each size.
+   - The new text is centred on the placeholder's horizontal centre and keeps its
+     baseline. This assumes centre alignment for simplicity (agreed with the user);
+     left- or right-aligned frames would need alignment read from the native text
+     data later.
+   - For SO with vector digits (SO_AO / SO_QUAN) the jsx fits the number inside
+     the placeholder's glyph box, centred. That is kept as is.
+5. **Output: PDF, and TIFF as an option.** See "TIFF output" below; the open
+   questions there need answers before phase 7.8.
+
+## TIFF output
+
+Producing TIFF means rendering each sheet to pixels. Spike results with MuPDF
+(`mupdf` 1.28.6 on npm, WebAssembly, no native install), run on the phase 6
+output:
+
+- It renders straight to CMYK, honours UserUnit, and renders any region of a page,
+  so a sheet can be rendered strip by strip.
+- A 159 × 50 cm strip takes 2.6 s at 150 dpi and 4.5 s at 300 dpi. A full
+  159 × 500 cm sheet is about 26 s / 1.1 GB of raw CMYK at 150 dpi, and 45 s /
+  4.4 GB at 300 dpi.
+- So the TIFF is written strip by strip, compressed, and never held in memory
+  whole. A small TIFF writer of our own (CMYK, LZW or Deflate, strips) is tested
+  like everything else. Files over 4 GB would need BigTIFF.
+
+Open questions:
+
+- **Resolution:** which dpi do the printers use?
+- **Colour:** CMYK (the designs' colours) or RGB?
+- **Compression:** which ones does Maintop accept? LZW is the safest. Uncompressed
+  TIFFs of 1–4 GB per sheet are possible but heavy.
+- **Licence:** MuPDF is AGPL-3.0. Using it inside our own internal service is
+  generally fine; if the service were ever offered to outside users, the AGPL
+  requires publishing our source, or buying Artifex's commercial licence.
+  Permissive alternatives (PDFium) render RGB only.
+
+## Phases
+
+Each phase is reviewed before the next, as in phases 1–6.
+
+- **7.1 Orders.** The print command → orders, plus the Mẫu / FORM / size /
+  quantity filters and the choices as flags. Needs none of the decisions above.
+- **7.2 Sheets and layout engine 1.** Sheet geometry, `productLayout`, the sheet
+  packer (`nhap_ten_so`'s order), `layoutSequential` (MaxRects), print order, a
+  180° rotation primitive, and the writer's page-per-sheet output with trimmed
+  sheet bottoms.
+- **7.3 Layout engine 2.** Tracing outlines into the nester's job (exact: the
+  pipeline knows the outline's paths and stroke width, where the jsx had to
+  measure them), calling `nest()`, SO pairs, stages, result → layout. Golden test
+  on `test/fixtures/shirt-shorts-SML.job.json`.
+- **7.4 Quantity orders (`xep_don_so_luong`).** The first full Step-2 command:
+  manifest → parts (decision 1) → quantities → nested sheets → PDF.
+- **7.5 Fields.** Reading TEN / SO from their layers; text drawn as outlines,
+  centred on the placeholder (decision 4), with TEN squeezed
+  to `CUSTOMER_NAME_MAX_WIDTH`; the vector digits; the " NU" SIZE label.
+- **7.6 Named orders (`nhap_ten_so`).** The second command, with `--layout`
+  choosing the packer, nhanh or toi-uu.
+- **7.7 Checks against Illustrator.** The same order through both pipelines,
+  compared part by part (positions, sheet counts) and by rendering.
+- **7.8 TIFF output.** MuPDF rendering in strips, our TIFF writer, `--tiff` on
+  both Step-2 commands (answers to the TIFF questions needed first).
+
+Then the server worker (`adobe-free-migration-plan.md` phase 3).

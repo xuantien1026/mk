@@ -106,7 +106,7 @@ Each phase ends with green tests at 100% and stops for review.
    - Smoke run (S2883 + BÓNG ĐÁ NAM, S–5XL, right sleeve built from the mirrored
      rập shape): S–4XL fill the first column, 5XL starts the second. The page is
      3531 × 5474 mm (15 MB), and "5XL" reads correctly on the mirrored sleeve.
-6. **nhay_size workflow and CLI.** *(done, under review)*
+6. **nhay_size workflow and CLI.** *(done)*
    - `node bin/nhay_size.js --design D.ai --rap R.ai --sizes S,M,L
      [--variant TRUOC=TIM ...] [--font F.otf] [--out out.pdf]` writes
      `<design> SIZE.pdf` and `<design> SIZE.json` (the manifest) beside the
@@ -144,9 +144,16 @@ Each phase ends with green tests at 100% and stops for review.
    - Visual check against Illustrator's `S2883 SIZE.ai`: the same row structure.
      That file's PDF preview is cut off at 508 cm and it used short sleeves, so it
      is not an exact comparison.
-7. **Next workflows** (separate plans): `xep_*` and `xep_don_so_luong` (reading
-   Step-1 output and the `nester/` bridge), and `nhap_ten_so` (name/number
-   compositing). Then the server worker (see `adobe-free-migration-plan.md` Phase 3).
+7. **Step 2 workflows.** *(planned, 7.1 under review)*
+   - Planned in [`step2-pipeline-plan.md`](step2-pipeline-plan.md): `nhap_ten_so`,
+     `xep_nhanh`, `xep_toi_uu` and `xep_don_so_luong`, in sub-phases 7.1–7.7.
+   - 7.1 `orders/`:
+     - `csv`, `fold`, `print_command`: the print command → orders.
+     - `filters`: Mẫu, FORM, size and quantity.
+     - `select`: the dialog choices as flags.
+     Checked on the 8 real CSVs in Downloads: the output is identical to
+     `lib/print_command.jsx`'s.
+   - Then the server worker (see `adobe-free-migration-plan.md` Phase 3).
 
 ## Known gaps carried from the POC (to settle in the phase noted)
 

@@ -25,6 +25,7 @@ src/
   text/       font · glyph_path · text_path                  (text as outlines)
   label/      placement · size_label                         (the SIZE label and where it goes)
   layout/     align · stack · sheet · crop                   (rows, columns, the sheet, the page box)
+  orders/     csv · fold · print_command · filters · select (the print command CSV -> orders)
   workflows/
     nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
                 nhay_size · manifest · run · cli
