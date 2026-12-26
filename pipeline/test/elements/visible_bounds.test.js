@@ -5,7 +5,7 @@ const { rectPath } = require('../../src/geometry/path');
 const { scaling } = require('../../src/geometry/matrix');
 const { makePaint, makeShape, makeGroup, makeClip, makePlaced } = require('../../src/elements/element');
 const { transform, translate } = require('../../src/elements/transform');
-const { lengthScale, visibleBounds } = require('../../src/elements/visible_bounds');
+const { lengthScale, halfStroke, visibleBounds } = require('../../src/elements/visible_bounds');
 
 const square = paint => makeShape(rectPath({ left: 0, bottom: 0, right: 10, top: 10 }), makePaint(paint));
 const BLACK = [0, 0, 0, 1];
@@ -34,4 +34,11 @@ test('groups union their children; clips are their mask; placed is its box', () 
         { left: 0, bottom: 0, right: 3, top: 4 });
     assert.deepEqual(visibleBounds(makePlaced({}, 5, 6)), { left: 0, bottom: 0, right: 5, top: 6 });
     assert.equal(visibleBounds(makeGroup([])), null);
+});
+
+test('halfStroke: half the drawn stroke width, scaled; 0 without a stroke', () => {
+    assert.equal(halfStroke(square({ stroke: BLACK, strokeWidth: 2 })), 1);
+    assert.equal(halfStroke(square({ stroke: BLACK, strokeWidth: 2 }), scaling(3, 3)), 3);
+    assert.equal(halfStroke(square({ fill: BLACK })), 0);
+    assert.equal(halfStroke(square({ stroke: BLACK, strokeWidth: 0 })), 0);
 });

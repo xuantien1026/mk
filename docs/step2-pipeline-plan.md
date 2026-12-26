@@ -148,10 +148,28 @@ Each phase is reviewed before the next, as in phases 1–6.
     `layoutSequential`, `productLayout` and packer give the same sheets and
     placements, within 1e-12 pt. A real S2883 order (S×2, M×2, L×1) renders
     correctly with both layouts.
-- **7.3 Layout engine 2.** Tracing outlines into the nester's job (exact: the
-  pipeline knows the outline's paths and stroke width, where the jsx had to
-  measure them), calling `nest()`, SO pairs, stages, result → layout. Golden test
-  on `test/fixtures/shirt-shorts-SML.job.json`.
+- **7.3 Layout engine 2.** *(done, under review)*
+  - `geometry/trace`: subpaths as rings. Straight edges keep their corners, and
+    curves are cut into chords of at most 2 mm, as in `export_shapes.jsx`.
+  - `sheets/nest_shape`: a part → the nester's `{ w, h, pad, rings }` in its
+    visible-box frame. Exact, not measured: `pad` is half the outline's stroke as
+    drawn. A rập outline that is a filled ring (the real files' outlines are) has
+    pad 0, because its outer edge already is the ink's edge.
+  - `sheets/nest_job`: shared shapes per `{size}_{side}`, `soPairs` (from each
+    front item's `numbered`, which 7.5 will set), `nestStages`, and the result
+    → layout.
+  - `sheets/nest`: `layoutNest` calls `MK/nester`'s `nest()` in-process
+    (worker threads still used), with no job files and no polling. The nester
+    itself is unchanged and keeps its own tests in `MK/test`.
+  - Not done: the planned golden test on `shirt-shorts-SML.job.json`. That job was
+    exported by the jsx from a Step-1 document we don't have, so the pipeline can't
+    rebuild it. Instead, a real S2883 order (S×2, M×2, L×1, 30 parts) was nested and
+    checked independently: no two parts' ink comes closer than the 4 mm gap (less
+    0.5 mm). It made 2 sheets, the last 109 cm long (engine 1: 220 cm).
+  - Timing: each no-fit polygon takes about 40 ms on these outlines, so the first
+    generations pay for the shapes' NFPs (382 after two layouts). With a 30 s
+    limit, that order only finished the first generation. The jsx flow has the
+    same cost.
 - **7.4 Quantity orders (`xep_don_so_luong`).** The first full Step-2 command:
   manifest → parts (decision 1) → quantities → nested sheets → PDF.
 - **7.5 Fields.** Reading TEN / SO from their layers; text drawn as outlines,

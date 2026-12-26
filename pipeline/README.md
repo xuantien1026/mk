@@ -14,7 +14,7 @@ node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,
 
 ```
 src/
-  geometry/   matrix · bounds · bezier · path · scanline   (pure math on points and paths)
+  geometry/   matrix · bounds · bezier · path · scanline · trace  (pure math on points and paths)
   elements/   element (constructors) · bounds · visible_bounds · transform · walk  (the element tree and its primitives)
   domain/     names · rap_names · garment · units          (the business's naming rules)
   readers/    pdf · ai_private · native_lines · native_path
@@ -28,6 +28,7 @@ src/
   orders/     csv · fold · print_command · filters · select (the print command CSV -> orders)
   sheets/     spec · products · free_rects · sequential       (print sheets: product packing, layout engine 1)
               print_order · pages                            (print order, one PDF page per sheet)
+              nest_shape · nest_job · nest                    (layout engine 2: MK/nester, in-process)
   workflows/
     nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
                 nhay_size · manifest · run · cli

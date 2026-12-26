@@ -13,11 +13,16 @@ function lengthScale(m) {
     return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
 }
 
-// outer: the matrix above the shape; the stroke is scaled by outer and its own matrix.
-function shapeVisibleBounds(el, outer) {
-    const b = elementBounds(el, outer);
+// Half a shape's stroke width as drawn (scaled by outer and its own matrix); 0 when
+// it has no stroke.
+function halfStroke(el, outer = IDENTITY) {
     const stroked = el.paint.stroke !== null && el.paint.strokeWidth > 0;
-    return stroked ? expandBounds(b, el.paint.strokeWidth / 2 * lengthScale(compose(outer, el.matrix))) : b;
+    return stroked ? el.paint.strokeWidth / 2 * lengthScale(compose(outer, el.matrix)) : 0;
+}
+
+// outer: the matrix above the shape.
+function shapeVisibleBounds(el, outer) {
+    return expandBounds(elementBounds(el, outer), halfStroke(el, outer));
 }
 
 // Bounds of `el` after its matrix and then `outer`, strokes included; null for an
@@ -31,4 +36,4 @@ function visibleBounds(el, outer = IDENTITY) {
     }
 }
 
-module.exports = { lengthScale, visibleBounds };
+module.exports = { lengthScale, halfStroke, visibleBounds };
