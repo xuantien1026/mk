@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { rectPath } = require('../../src/geometry/path');
 const { makePaint, makeShape, makeGroup } = require('../../src/elements/element');
-const { VIEWER_PAGE_LIMIT, usedBox, exceedsViewerLimit } = require('../../src/layout/crop');
+const { VIEWER_PAGE_LIMIT, LARGE_PAGE_USER_UNIT, usedBox, exceedsViewerLimit, userUnitFor } = require('../../src/layout/crop');
 
 const rect = (l, b, r, t) => makeShape(rectPath({ left: l, bottom: b, right: r, top: t }), makePaint());
 
@@ -28,4 +28,10 @@ test('exceedsViewerLimit checks each side against the limit', () => {
     assert.equal(exceedsViewerLimit({ left: 0, bottom: 0, right: 14401, top: 1 }), true);
     assert.equal(exceedsViewerLimit({ left: 0, bottom: 0, right: 1, top: 14401 }), true);
     assert.equal(exceedsViewerLimit({ left: 0, bottom: 0, right: 11, top: 1 }, 10), true);
+});
+
+test('userUnitFor is 1 for pages within the limit and Illustrator\'s 10 beyond it', () => {
+    assert.equal(LARGE_PAGE_USER_UNIT, 10);
+    assert.equal(userUnitFor({ left: 0, bottom: 0, right: 14400, top: 14400 }), 1);
+    assert.equal(userUnitFor({ left: 0, bottom: 0, right: 100, top: 16300 }), 10);
 });

@@ -7,12 +7,15 @@ Requires Node 26.15.1 or newer (the latest LTS; see `.node-version`).
 
 ```
 npm test     # runs every test/**/*.test.js and fails below 100% line/branch/function coverage
+
+# size grading (nhay_size): writes "<design> SIZE.pdf" and its JSON manifest beside the design
+node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,L [--variant TAY=BO] [--font F.otf] [--out out.pdf]
 ```
 
 ```
 src/
   geometry/   matrix · bounds · bezier · path · scanline   (pure math on points and paths)
-  elements/   element (constructors) · bounds · transform  (the element tree and its primitives)
+  elements/   element (constructors) · bounds · transform · walk  (the element tree and its primitives)
   domain/     names · rap_names · garment · units          (the business's naming rules)
   readers/    pdf · ai_private · native_lines · native_path
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
@@ -22,6 +25,10 @@ src/
   text/       font · glyph_path · text_path                  (text as outlines)
   label/      placement · size_label                         (the SIZE label and where it goes)
   layout/     align · stack · sheet · crop                   (rows, columns, the sheet, the page box)
+  workflows/
+    nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
+                nhay_size · manifest · run · cli
+bin/          nhay_size.js                                   (the command)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

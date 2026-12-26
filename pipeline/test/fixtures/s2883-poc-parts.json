@@ -1,0 +1,349 @@
+{
+ "source": "poc/nhay_size/nhay_size.js --sizes S,M,L,XL,2XL,3XL,4XL,5XL (S2883.ai, BÓNG ĐÁ - NAM - TAY THƯỜNG - FULLSIZE.ai)",
+ "variants": {
+  "SAU": null,
+  "TRUOC": "NGANG",
+  "TAY": "DAIBO",
+  "QUAN": null,
+  "QUAN1": "BOVIEN",
+  "QUAN2": "BOVIEN"
+ },
+ "instances": [
+  {
+   "name": "S_BACK",
+   "part": "THAN_SAU",
+   "shape": "S_SAU",
+   "widthMm": 508.97,
+   "heightMm": 713.75
+  },
+  {
+   "name": "S_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "S_TRUOC_NGANG",
+   "widthMm": 509,
+   "heightMm": 716.16
+  },
+  {
+   "name": "S_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "S_TAY_DAIBO",
+   "widthMm": 404.7,
+   "heightMm": 637.12
+  },
+  {
+   "name": "S_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "S_TAY_DAIBO",
+   "widthMm": 404.7,
+   "heightMm": 637.12
+  },
+  {
+   "name": "S_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "S_QUAN",
+   "widthMm": 674.5,
+   "heightMm": 545.1
+  },
+  {
+   "name": "S_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "S_QUAN",
+   "widthMm": 674.5,
+   "heightMm": 545.1
+  },
+  {
+   "name": "M_BACK",
+   "part": "THAN_SAU",
+   "shape": "M_SAU",
+   "widthMm": 528.97,
+   "heightMm": 733.73
+  },
+  {
+   "name": "M_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "M_TRUOC_NGANG",
+   "widthMm": 528.98,
+   "heightMm": 736.14
+  },
+  {
+   "name": "M_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "M_TAY_DAIBO",
+   "widthMm": 420.72,
+   "heightMm": 647.12
+  },
+  {
+   "name": "M_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "M_TAY_DAIBO",
+   "widthMm": 420.72,
+   "heightMm": 647.12
+  },
+  {
+   "name": "M_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "M_QUAN",
+   "widthMm": 694.52,
+   "heightMm": 560.06
+  },
+  {
+   "name": "M_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "M_QUAN",
+   "widthMm": 694.52,
+   "heightMm": 560.06
+  },
+  {
+   "name": "L_BACK",
+   "part": "THAN_SAU",
+   "shape": "L_SAU",
+   "widthMm": 548.97,
+   "heightMm": 753.7
+  },
+  {
+   "name": "L_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "L_TRUOC_NGANG",
+   "widthMm": 549,
+   "heightMm": 756.12
+  },
+  {
+   "name": "L_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "L_TAY_DAIBO",
+   "widthMm": 436.78,
+   "heightMm": 657.11
+  },
+  {
+   "name": "L_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "L_TAY_DAIBO",
+   "widthMm": 436.78,
+   "heightMm": 657.11
+  },
+  {
+   "name": "L_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "L_QUAN",
+   "widthMm": 714.67,
+   "heightMm": 575.05
+  },
+  {
+   "name": "L_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "L_QUAN",
+   "widthMm": 714.67,
+   "heightMm": 575.05
+  },
+  {
+   "name": "XL_BACK",
+   "part": "THAN_SAU",
+   "shape": "XL_SAU",
+   "widthMm": 569,
+   "heightMm": 773.68
+  },
+  {
+   "name": "XL_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "XL_TRUOC_NGANG",
+   "widthMm": 568.97,
+   "heightMm": 776.1
+  },
+  {
+   "name": "XL_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "XL_TAY_DAIBO",
+   "widthMm": 452.8,
+   "heightMm": 667.11
+  },
+  {
+   "name": "XL_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "XL_TAY_DAIBO",
+   "widthMm": 452.8,
+   "heightMm": 667.11
+  },
+  {
+   "name": "XL_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "XL_QUAN",
+   "widthMm": 734.82,
+   "heightMm": 590.04
+  },
+  {
+   "name": "XL_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "XL_QUAN",
+   "widthMm": 734.82,
+   "heightMm": 590.04
+  },
+  {
+   "name": "2XL_BACK",
+   "part": "THAN_SAU",
+   "shape": "2XL_SAU",
+   "widthMm": 588.98,
+   "heightMm": 793.63
+  },
+  {
+   "name": "2XL_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "2XL_TRUOC_NGANG",
+   "widthMm": 590.47,
+   "heightMm": 798.03
+  },
+  {
+   "name": "2XL_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "2XL_TAY_DAIBO",
+   "widthMm": 468.82,
+   "heightMm": 677.11
+  },
+  {
+   "name": "2XL_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "2XL_TAY_DAIBO",
+   "widthMm": 468.82,
+   "heightMm": 677.11
+  },
+  {
+   "name": "2XL_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "2XL_QUAN",
+   "widthMm": 754.82,
+   "heightMm": 605.05
+  },
+  {
+   "name": "2XL_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "2XL_QUAN",
+   "widthMm": 754.82,
+   "heightMm": 605.05
+  },
+  {
+   "name": "3XL_BACK",
+   "part": "THAN_SAU",
+   "shape": "3XL_SAU",
+   "widthMm": 609.06,
+   "heightMm": 813.64
+  },
+  {
+   "name": "3XL_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "3XL_TRUOC_NGANG",
+   "widthMm": 610.53,
+   "heightMm": 818.07
+  },
+  {
+   "name": "3XL_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "3XL_TAY_DAIBO",
+   "widthMm": 484.84,
+   "heightMm": 687.11
+  },
+  {
+   "name": "3XL_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "3XL_TAY_DAIBO",
+   "widthMm": 484.84,
+   "heightMm": 687.11
+  },
+  {
+   "name": "3XL_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "3XL_QUAN",
+   "widthMm": 774.92,
+   "heightMm": 620.03
+  },
+  {
+   "name": "3XL_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "3XL_QUAN",
+   "widthMm": 774.92,
+   "heightMm": 620.03
+  },
+  {
+   "name": "4XL_BACK",
+   "part": "THAN_SAU",
+   "shape": "4XL_SAU",
+   "widthMm": 629.03,
+   "heightMm": 833.62
+  },
+  {
+   "name": "4XL_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "4XL_TRUOC_NGANG",
+   "widthMm": 630.55,
+   "heightMm": 838.1
+  },
+  {
+   "name": "4XL_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "4XL_TAY_DAIBO",
+   "widthMm": 500.86,
+   "heightMm": 697.11
+  },
+  {
+   "name": "4XL_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "4XL_TAY_DAIBO",
+   "widthMm": 500.86,
+   "heightMm": 697.11
+  },
+  {
+   "name": "4XL_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "4XL_QUAN",
+   "widthMm": 794.96,
+   "heightMm": 635
+  },
+  {
+   "name": "4XL_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "4XL_QUAN",
+   "widthMm": 794.96,
+   "heightMm": 635
+  },
+  {
+   "name": "5XL_BACK",
+   "part": "THAN_SAU",
+   "shape": "5XL_SAU",
+   "widthMm": 649.03,
+   "heightMm": 853.6
+  },
+  {
+   "name": "5XL_FRONT",
+   "part": "THAN_TRUOC",
+   "shape": "5XL_TRUOC_NGANG",
+   "widthMm": 650.63,
+   "heightMm": 858.11
+  },
+  {
+   "name": "5XL_LEFT_SLEEVE",
+   "part": "TAY_TRAI",
+   "shape": "5XL_TAY_DAIBO",
+   "widthMm": 516.88,
+   "heightMm": 707.11
+  },
+  {
+   "name": "5XL_RIGHT_SLEEVE",
+   "part": "TAY_PHAI",
+   "shape": "5XL_TAY_DAIBO",
+   "widthMm": 516.88,
+   "heightMm": 707.11
+  },
+  {
+   "name": "5XL_LEFT_PANT",
+   "part": "QUAN_TRAI",
+   "shape": "5XL_QUAN",
+   "widthMm": 815.16,
+   "heightMm": 650
+  },
+  {
+   "name": "5XL_RIGHT_PANT",
+   "part": "QUAN_PHAI",
+   "shape": "5XL_QUAN",
+   "widthMm": 815.16,
+   "heightMm": 650
+  }
+ ]
+}

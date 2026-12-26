@@ -88,7 +88,7 @@ Each phase ends with green tests at 100% and stops for review.
    - `elements/transform`: new `bakeShape` primitive.
    - Tests use fonts built in memory. A Myriad Pro check runs when Illustrator's
      copy is present. The font path is configured in phase 6.
-5. **Layout.** *(done, under review)*
+5. **Layout.** *(done)*
    - `layout/align`: where an item sits in a larger span (left/top, center,
      right/bottom).
    - `layout/stack`: `row` (side by side, aligned top, center or bottom) and
@@ -106,12 +106,44 @@ Each phase ends with green tests at 100% and stops for review.
    - Smoke run (S2883 + BÓNG ĐÁ NAM, S–5XL, right sleeve built from the mirrored
      rập shape): S–4XL fill the first column, 5XL starts the second. The page is
      3531 × 5474 mm (15 MB), and "5XL" reads correctly on the mirrored sleeve.
-6. **nhay_size workflow and CLI.**
-   - The workflow is composed from phases 1–5: size, then parts, then
-     `fitTo` + `clip` + label + outline, then layout, then write.
-   - It also writes a JSON manifest.
-   - Golden test: the S2883 output geometry must match the POC manifest. Plus a
-     visual check against an Illustrator run of the same input.
+6. **nhay_size workflow and CLI.** *(done, under review)*
+   - `node bin/nhay_size.js --design D.ai --rap R.ai --sizes S,M,L
+     [--variant TRUOC=TIM ...] [--font F.otf] [--out out.pdf]` writes
+     `<design> SIZE.pdf` and `<design> SIZE.json` (the manifest) beside the
+     design. Errors are printed in Vietnamese and exit 1.
+   - `workflows/nhay_size/`, one job per module:
+     - `options`: the command line.
+     - `variants`: the style per position. A requested style must exist; the
+       default is the topmost one, as in the jsx dialog.
+     - `rap_shapes`: finding a size's shape, and mirroring a shape (path and
+       outline) before a right-hand part is built on it.
+     - `part`: design `fitTo` the shape, clipped, SIZE label inside, outline
+       on top (or a 1 pt cut line when the shape has no outline). It carries
+       `info` { size, part, shape } for the manifest.
+     - `rows`: the part plan (shirt, sleeves, 2- or 4-piece pants, with the
+       right leg's crossover) and the rows: front, back, then the sleeves stacked,
+       centred; pants aligned on their bottoms; SO_AO / SO_QUAN at the left.
+     - `nhay_size`: composes the above, with no file access.
+     - `manifest`, `run` (files in and out, passed in so tests run in memory),
+       `cli`.
+   - `elements/walk`: visiting a tree with each element's outer matrix (for the
+     manifest).
+   - Layout decisions from the phase 5 review:
+     - A column is as wide as its widest row (at least 160 cm), so rows never
+       overlap.
+     - Pages over 14400 pt are written with `/UserUnit 10`, at 1/10 size. This is
+       what Illustrator writes for its own large documents (the `MK2611-641 TIFF`
+       files are 159 cm × 5 m with UserUnit 10), and it keeps the jsx's 575 cm
+       sheet. A smaller sheet was tried and rejected: about 190 cm per size
+       (shirt row plus pants row) left room for only 4–5 sizes instead of 8–9.
+       MuPDF opens these pages at full size.
+   - Font: `--font`, else `$MK_SIZE_FONT`, else Illustrator's Myriad Pro.
+   - Golden test (`test/workflows/nhay_size-real.test.js`): S2883 on BÓNG ĐÁ
+     NAM, S–5XL. All 48 parts have the POC's rập shape and outline size (to
+     0.01 mm), the same default variants, no overlaps, UserUnit 10. Runs in 1.6 s.
+   - Visual check against Illustrator's `S2883 SIZE.ai`: the same row structure.
+     That file's PDF preview is cut off at 508 cm and it used short sleeves, so it
+     is not an exact comparison.
 7. **Next workflows** (separate plans): `xep_*` and `xep_don_so_luong` (reading
    Step-1 output and the `nester/` bridge), and `nhap_ten_so` (name/number
    compositing). Then the server worker (see `adobe-free-migration-plan.md` Phase 3).
@@ -123,10 +155,9 @@ Each phase ends with green tests at 100% and stops for review.
   for `1 KID_SAU`, so kid sizes never worked there.) Rập files still using `1_SAU`
   need their kid shapes renamed: 104 in "BÓNG ĐÁ - NAM - TAY THƯỜNG - FULLSIZE",
   62 in "BÓNG ĐÁ - NAM CỔ TIM + NGANG - TAY RAPLAN - FULLSIZE".
-- Phase 6: mirror the rập shape before building the part, as nhay_size.jsx does,
-  not the finished part. Otherwise the SIZE label is mirrored too ("XL" reads
-  backwards).
-- Phase 6: LOGO aspect correction from `nhay_size.jsx` is not ported. A logo is
+- Settled in phase 6: the rập shape is mirrored before the part is built, so the
+  SIZE label reads normally on right-hand parts.
+- Open: LOGO aspect correction from `nhay_size.jsx` is not ported. A logo is
   merged into its part's page in the PDF, so this needs a design convention first
   (e.g. logos on their own artboard).
 - BÓNG RỖ has a stray `M_QUAN_DAIROI_4_` shape (a duplicate, with an outline on
@@ -134,13 +165,8 @@ Each phase ends with green tests at 100% and stops for review.
 - Strokes inside the design scale with it (Illustrator's resize kept stroke widths):
   a placed page is drawn through one matrix, so its strokes stretch too. This is
   visible only on stroked art; decide whether it matters.
-- Phase 6: rows wider than the 160 cm column overflow it on both sides, as in the
-  jsx. For S2883, rows from XL up are wider (4XL is 178 cm, so it starts 9 cm left
-  of the sheet). If two neighbouring columns both start with a row more than 10 cm
-  too wide, the rows overlap. Decide whether the column width is a hard limit (the
-  fabric roll?) or whether columns should be as wide as their widest row.
-- Phase 6: PDF viewers such as Acrobat limit pages to 14400 pt (5.08 m) per side
-  unless the page sets a UserUnit. The 575 cm canvas is larger, so the cropped output
-  must stay under that, or the page writer must add UserUnit scaling.
-- Phase 6: the output is a PDF; whether Maintop accepts it as `.ai` is the plan's
+- Settled in phase 6: columns widen to their widest row (in the jsx, rows wider
+  than 160 cm spilled over and could overlap the next column).
+- Settled in phase 6: pages over 14400 pt use `/UserUnit 10`, like Illustrator.
+- Open: the output is a PDF; whether Maintop accepts it as `.ai` is the plan's
   Phase 0 spike 1, still open.

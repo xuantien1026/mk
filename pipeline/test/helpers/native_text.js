@@ -16,8 +16,9 @@ const APPEARANCE = [
     'U'
 ];
 
-function realSquare(uid) {
-    return ['%_0 0 m', '%_10 0 L', '%_10 10 L', '%_0 10 L', '%_f',
+// A square path, `side` points, named `uid`.
+function realSquare(uid, side = 10) {
+    return ['%_0 0 m', `%_${side} 0 L`, `%_${side} ${side} L`, `%_0 ${side} L`, '%_f',
         '%_/ArtDictionary :', `%_/XMLUID : (${uid}) ; (AI10_ArtUID) ,`, '%_;'];
 }
 

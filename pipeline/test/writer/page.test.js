@@ -7,7 +7,7 @@ const { makePaint, makeShape, makeGroup, makeClip, makePlaced } = require('../..
 const { translate } = require('../../src/elements/transform');
 const { designPdf } = require('../helpers/pdf_fixtures');
 const { pageContentText } = require('../../src/readers/pdf_content');
-const { addElementPage } = require('../../src/writer/page');
+const { scaleBox, addElementPage } = require('../../src/writer/page');
 const { writePdf } = require('../../src/writer/document');
 
 const square = makeShape(rectPath({ left: 0, bottom: 0, right: 10, top: 10 }), makePaint({ fill: [0, 0, 0, 1] }));
@@ -36,4 +36,29 @@ test('writePdf writes one page per entry', async () => {
     const box = { left: 0, bottom: 0, right: 10, top: 10 };
     const bytes = await writePdf([{ element: square, box }, { element: square, box }]);
     assert.equal((await PDFDocument.load(bytes)).getPageCount(), 2);
+});
+
+test('scaleBox scales every edge', () => {
+    assert.deepEqual(scaleBox({ left: -10, bottom: 20, right: 30, top: 40 }, 0.5), { left: -5, bottom: 10, right: 15, top: 20 });
+});
+
+test('a page with a UserUnit is written that much smaller and marked with it', async () => {
+    const out = await PDFDocument.create();
+    await addElementPage(out, square, { left: -100, bottom: 0, right: 200, top: 50 }, 10);
+    const reloaded = (await PDFDocument.load(await out.save())).getPage(0);
+    assert.deepEqual(reloaded.getMediaBox(), { x: -10, y: 0, width: 30, height: 5 });
+    assert.equal(reloaded.node.get(PDFName.of('UserUnit')).asNumber(), 10);
+    assert.match(pageContentText(reloaded), /^q\n0\.1 0 0 0\.1 0 0 cm\n/);
+});
+
+test('a page without a UserUnit has no UserUnit entry', async () => {
+    const out = await PDFDocument.create();
+    const page = await addElementPage(out, square, { left: 0, bottom: 0, right: 10, top: 10 });
+    assert.equal(page.node.get(PDFName.of('UserUnit')), undefined);
+});
+
+test('writePdf passes each page\'s UserUnit on', async () => {
+    const box = { left: 0, bottom: 0, right: 10, top: 10 };
+    const doc = await PDFDocument.load(await writePdf([{ element: square, box, userUnit: 2 }]));
+    assert.equal(doc.getPage(0).node.get(PDFName.of('UserUnit')).asNumber(), 2);
 });

@@ -1,0 +1,42 @@
+// nhay_size (size grading), composed from the primitives: for each size, every part
+// of the design is stretched onto that size's rập shape, clipped, labelled and
+// outlined; the parts are laid out in rows down the sheet and the page is cropped.
+// No files are read or written here (see run.js).
+'use strict';
+
+const { makeGroup } = require('../../elements/element');
+const { requireGarment } = require('../../domain/garment');
+const { flowRows, SHEET } = require('../../layout/sheet');
+const { usedBox, userUnitFor } = require('../../layout/crop');
+const { variantsOf } = require('./variants');
+const { requireShape, mirrorRapShape } = require('./rap_shapes');
+const { buildPart } = require('./part');
+const { sizeRows, soRows } = require('./rows');
+
+// The function rows.js calls to make a part of `size`.
+function partBuilder({ design, shapes, variants, font, rapName }, size) {
+    return spec => {
+        const shape = requireShape(shapes, size, spec.position, variants[spec.position], rapName);
+        return buildPart({
+            design: design.get(spec.part),
+            shape: spec.mirror ? mirrorRapShape(shape) : shape,
+            size, font, name: `${size}_${spec.label}`
+        });
+    };
+}
+
+// design: part name -> placed element (readers/design); shapes: name -> rập shape
+// (readers/rap); requested: position -> style. Returns the page { tree, box,
+// userUnit } (the used area plus the margin; UserUnit 10 past 14400 pt) and the
+// variants used.
+function nhaySize({ design, shapes, sizes, requested = {}, font, rapName = '' }) {
+    const garment = requireGarment([...design.keys()]);
+    const variants = variantsOf(shapes.keys(), requested);
+    const context = { design, shapes, variants, font, rapName };
+    const rows = [...sizes.flatMap(size => sizeRows(garment, partBuilder(context, size))), ...soRows(design)];
+    const placed = flowRows(rows);
+    const box = usedBox(placed, SHEET.margin);
+    return { tree: makeGroup(placed), box, userUnit: userUnitFor(box), variants };
+}
+
+module.exports = { partBuilder, nhaySize };
