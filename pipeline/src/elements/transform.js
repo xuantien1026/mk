@@ -26,6 +26,12 @@ function mirrorHorizontal(el) {
     return scale(el, -1, 1);
 }
 
+// Turn half a turn about the element's own centre: resize(-100, -100), which is
+// what rotate(180) does to the bounds and the content.
+function rotate180(el) {
+    return scale(el, -1, -1);
+}
+
 // Move so the bounds' top-left corner lands on (left, top).
 function moveTo(el, left, top) {
     const b = elementBounds(el);
@@ -52,4 +58,4 @@ function bakeShape(shape) {
     return { ...shape, path: transformPath(shape.path, shape.matrix), matrix: IDENTITY };
 }
 
-module.exports = { transform, translate, scale, mirrorHorizontal, moveTo, fitTo, bakeShape };
+module.exports = { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitTo, bakeShape };

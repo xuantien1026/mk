@@ -18,18 +18,32 @@ async function embedGroup(outDoc, { doc, sources }) {
     return sources.map((s, i) => [s, forms[i]]);
 }
 
-// Embeds each source once into `outDoc`, registers it on `page`, and returns
-// xobjectName(source) for the element writer.
-async function embedSources(outDoc, page, sources) {
-    const names = new Map();
+// Embeds each source once into `outDoc`: Map doc -> Map pageIndex -> form. Pages of
+// the output can all draw the same forms, so a design used on many sheets is stored
+// once.
+async function embedForms(outDoc, sources) {
+    const forms = new Map();
     for (const group of groupByDoc(sources)) {
         const byPage = new Map();
-        for (const [s, form] of await embedGroup(outDoc, group)) {
-            byPage.set(s.pageIndex, page.node.newXObject('Fm', form.ref).decodeText());
-        }
-        names.set(group.doc, byPage);
+        for (const [s, form] of await embedGroup(outDoc, group)) byPage.set(s.pageIndex, form);
+        forms.set(group.doc, byPage);
     }
-    return source => names.get(source.doc).get(source.pageIndex);
+    return forms;
 }
 
-module.exports = { mediaBoxOf, embedGroup, embedSources };
+function formOf(forms, source) {
+    return forms.get(source.doc).get(source.pageIndex);
+}
+
+// Registers on `page` the forms `sources` use, each once, and returns
+// xobjectName(source) for the element writer.
+function registerForms(page, forms, sources) {
+    const names = new Map();
+    for (const s of sources) {
+        const form = formOf(forms, s);
+        if (!names.has(form)) names.set(form, page.node.newXObject('Fm', form.ref).decodeText());
+    }
+    return source => names.get(formOf(forms, source));
+}
+
+module.exports = { mediaBoxOf, embedGroup, embedForms, formOf, registerForms };

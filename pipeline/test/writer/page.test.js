@@ -62,3 +62,12 @@ test('writePdf passes each page\'s UserUnit on', async () => {
     const doc = await PDFDocument.load(await writePdf([{ element: square, box, userUnit: 2 }]));
     assert.equal(doc.getPage(0).node.get(PDFName.of('UserUnit')).asNumber(), 2);
 });
+
+test('writePdf stores a design drawn on several pages once', async () => {
+    const design = await designPdf([{ size: [30, 40], layers: [['THAN_SAU', '0 0 m 30 40 l S']] }]);
+    const placed = makePlaced({ doc: design, pageIndex: 0 }, 30, 40);
+    const box = { left: 0, bottom: 0, right: 30, top: 40 };
+    const doc = await PDFDocument.load(await writePdf([{ element: placed, box }, { element: placed, box }]));
+    const forms = doc.context.enumerateIndirectObjects().filter(([, o]) => o.dict && String(o.dict.get(PDFName.of('Subtype'))) === '/Form');
+    assert.equal(forms.length, 1);
+});

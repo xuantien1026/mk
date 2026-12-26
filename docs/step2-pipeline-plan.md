@@ -125,10 +125,29 @@ Each phase is reviewed before the next, as in phases 1–6.
 
 - **7.1 Orders.** The print command → orders, plus the Mẫu / FORM / size /
   quantity filters and the choices as flags. Needs none of the decisions above.
-- **7.2 Sheets and layout engine 1.** Sheet geometry, `productLayout`, the sheet
-  packer (`nhap_ten_so`'s order), `layoutSequential` (MaxRects), print order, a
-  180° rotation primitive, and the writer's page-per-sheet output with trimmed
-  sheet bottoms.
+- **7.2 Sheets and layout engine 1.** *(done, under review)*
+  - `sheets/spec`: 159 × 500 cm, 4 mm gap, `checkFits`. The jsx comment
+    says 5 mm, but its value was 4 mm, which is kept.
+  - `sheets/products`: nhap_ten_so's layout. `productLayout` keeps the Step-1
+    arrangement or wraps it into rows; `packBlocks` stacks products down the
+    sheets; `layoutProducts` centres each block.
+  - `sheets/free_rects` and `sheets/sequential`: layout engine 1 (shelves, then
+    sleeves into MaxRects free space). It returns new lists instead of changing
+    them in place.
+  - `sheets/print_order`: the sides and `sortPrintOrder`.
+  - `sheets/pages`: a layout → one PDF page per sheet (01, 02, …). Parts are
+    placed by their visible box and turned first when rot is 180; the sheet bottom
+    is optionally trimmed to the lowest part.
+  - `elements/visible_bounds` (bounds including half the stroke, like Illustrator's
+    visibleBounds, which Step 2 measures parts by) and `elements/transform`
+    `rotate180`.
+  - Writer: sources are embedded once per document and shared by every page
+    (`embedForms` + `registerForms`). A 2-sheet S2883 order went from 30.5 MB
+    to 15.3 MB.
+  - Checked against the jsx: 30 random orders through the old and new
+    `layoutSequential`, `productLayout` and packer give the same sheets and
+    placements, within 1e-12 pt. A real S2883 order (S×2, M×2, L×1) renders
+    correctly with both layouts.
 - **7.3 Layout engine 2.** Tracing outlines into the nester's job (exact: the
   pipeline knows the outline's paths and stroke width, where the jsx had to
   measure them), calling `nest()`, SO pairs, stages, result → layout. Golden test

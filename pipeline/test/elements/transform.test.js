@@ -6,7 +6,7 @@ const { scaling } = require('../../src/geometry/matrix');
 const { rectPath, makePath, makeSubpath, lineTo } = require('../../src/geometry/path');
 const { makePaint, makeShape, makeGroup, makePlaced } = require('../../src/elements/element');
 const { elementBounds } = require('../../src/elements/bounds');
-const { transform, translate, scale, mirrorHorizontal, moveTo, fitTo, bakeShape } = require('../../src/elements/transform');
+const { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitTo, bakeShape } = require('../../src/elements/transform');
 
 const rect = (l, b, r, t) => makeShape(rectPath({ left: l, bottom: b, right: r, top: t }), makePaint());
 // A right triangle with its corner at bottom-left: mirroring moves the corner.
@@ -40,6 +40,13 @@ test('mirrorHorizontal keeps the bounds and flips the content', () => {
     assert.deepEqual(elementBounds(t), { left: 0, bottom: 0, right: 4, top: 2 });
     // the right angle was at x = 0; it is now at x = 4
     assert.deepEqual(t.matrix, [-1, 0, 0, 1, 4, 0]);
+});
+
+test('rotate180 keeps the bounds and turns the content half a turn', () => {
+    const t = rotate180(translate(triangle(), 1, 0));
+    assert.deepEqual(elementBounds(t), { left: 1, bottom: 0, right: 5, top: 2 });
+    // the right angle was at the bottom-left (1, 0); it is now at the top-right (5, 2)
+    assert.deepEqual(t.matrix, [-1, 0, 0, -1, 5, 2]);   // on top of the translation by 1
 });
 
 test('mirroring twice gives back the original placement', () => {
