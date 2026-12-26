@@ -27,6 +27,17 @@ function dig(tree, path, what) {
 // Paragraph justification 2 is centred (decision 4 assumes every field is).
 const CENTRED = 2;
 
+// A point text's anchor. Illustrator writes it either as 0: [x, y], or (in other saves
+// of the same file) as 1: { 0: [x, y, x, y, x, y, x, y] }, a box with all four corners
+// on the point. A box with an area is area text, which is refused.
+function framePoint(frame, layer) {
+    if (frame['0'] !== undefined) return frame['0'];
+    const box = dig(frame, ['1', '0'], 'điểm đặt chữ');
+    const isPoint = box.length === 8 && box.every((v, i) => v === box[i % 2]);
+    if (!isPoint) fail(layer, 'chữ trong khung (Area Type) chưa được hỗ trợ — hãy dùng chữ điểm (Point Type).');
+    return [box[0], box[1]];
+}
+
 // What a story says: { text, font, size, hscale, frame: { point, matrix } }, from the
 // text document's tree. The first run's style counts (as for PDF text).
 function storyText(doc, index, layer) {
@@ -43,7 +54,7 @@ function storyText(doc, index, layer) {
         font: dig(fonts, [dig(style, ['0'], 'font của chữ'), '0', '0', '0'], 'tên font'),
         size: dig(style, ['1'], 'cỡ chữ'),
         hscale: style['6'] ?? 1,
-        frame: { point: dig(frame, ['0'], 'điểm đặt chữ'), matrix: dig(frame, ['2', '2'], 'ma trận khung chữ') }
+        frame: { point: framePoint(frame, layer), matrix: dig(frame, ['2', '2'], 'ma trận khung chữ') }
     };
 }
 
@@ -109,4 +120,4 @@ function nativeFields(native, layerNames) {
     return out;
 }
 
-module.exports = { dig, CENTRED, storyText, anchorOf, pagePoint, fieldWarp, layerFields, nativeFields };
+module.exports = { dig, CENTRED, framePoint, storyText, anchorOf, pagePoint, fieldWarp, layerFields, nativeFields };

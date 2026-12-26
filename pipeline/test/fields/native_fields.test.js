@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { dig, storyText, anchorOf, pagePoint, fieldWarp, nativeFields } = require('../../src/fields/native_fields');
+const { dig, framePoint, storyText, anchorOf, pagePoint, fieldWarp, nativeFields } = require('../../src/fields/native_fields');
 const N = require('../helpers/native_doc');
 
 const FRAME = { point: [2100, 600], matrix: [1, 0, 0, 1, 50, -20] };
@@ -15,6 +15,17 @@ const BOARDS = [{ origin: [1000, 500], width: 300, height: 200 }, { origin: [200
 test('dig follows a path, or names what is missing', () => {
     assert.equal(dig({ a: [{ b: 5 }] }, ['a', 0, 'b'], 'b'), 5);
     assert.throws(() => dig({ a: [] }, ['a', 0, 'b'], 'cỡ chữ'), /^Error: Dữ liệu chữ Illustrator: không tìm thấy cỡ chữ \(file lưu bằng phiên bản Illustrator khác\?\)$/);
+});
+
+test('framePoint: the anchor written as a point, or as a box with all four corners on it', () => {
+    assert.deepEqual(framePoint({ 0: [5, 6] }, 'TEN'), [5, 6]);
+    assert.deepEqual(framePoint({ 1: { 0: [5, 6, 5, 6, 5, 6, 5, 6] } }, 'TEN'), [5, 6]);
+});
+
+test('framePoint refuses area text and a frame without an anchor', () => {
+    assert.throws(() => framePoint({ 1: { 0: [0, 0, 100, 0, 100, 50, 0, 50] } }, 'TEN'), /^Error: Lớp TEN: chữ trong khung \(Area Type\) chưa được hỗ trợ/);
+    assert.throws(() => framePoint({ 1: { 0: [5, 6] } }, 'TEN'), /Area Type/);
+    assert.throws(() => framePoint({}, 'TEN'), /không tìm thấy điểm đặt chữ/);
 });
 
 test('storyText: text without its paragraph end, font name, size, horizontal scale and frame', () => {
