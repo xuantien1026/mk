@@ -28,9 +28,10 @@ function zstdBlocks(text, parts = 1) {
     return Array.from({ length: parts }, (_, i) => blob.subarray(i * size, (i + 1) * size));
 }
 
-// A design-like PDF. pages: [{ size: [w, h], layers: [[name, drawing], ...], loose, split }]
+// A design-like PDF. pages: [{ size: [w, h], layers: [[name, drawing], ...], loose, split, fonts }]
 // Each layer becomes an OCG wrapping its drawing in /OC /MCn BDC ... EMC; `loose` is
-// drawing outside any layer; `split` writes the content as an array of two streams.
+// drawing outside any layer; `split` writes the content as an array of two streams;
+// fonts: { '/T1': dict } (pdf-lib object literals, via ctx.obj) for the page's text.
 async function designPdf(pages) {
     const doc = await PDFDocument.create();
     const ctx = doc.context;
@@ -41,7 +42,13 @@ async function designPdf(pages) {
             const props = ctx.obj({});
             layers.forEach(([name], j) => props.set(PDFName.of('MC' + j),
                 ctx.register(ctx.obj({ Type: 'OCG', Name: PDFString.of(name) }))));
-            page.node.set(PDFName.of('Resources'), ctx.obj({ Properties: props }));
+            const resources = ctx.obj({ Properties: props });
+            if (p.fonts) {
+                const fonts = ctx.obj({});
+                for (const [name, dict] of Object.entries(p.fonts)) fonts.set(PDFName.of(name.slice(1)), ctx.register(dict(ctx)));
+                resources.set(PDFName.of('Font'), fonts);
+            }
+            page.node.set(PDFName.of('Resources'), resources);
         }
         const content = (p.loose || '') + layers.map(([, d], j) => `/OC /MC${j} BDC\n${d}\nEMC\n`).join('');
         if (p.split) {

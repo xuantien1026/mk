@@ -248,8 +248,24 @@ Each phase is reviewed before the next, as in phases 1–6.
   - **Not done: the vector digits (SO_AO / SO_QUAN).** In the PDF a digit set is
     one flat drawing; telling its ten digits apart needs its own rule (for
     example, a fixed left-to-right order 0–9). Left for a later step.
-- **7.6 Named orders (`nhap_ten_so`).** The second command, with `--layout`
-  choosing the packer, nhanh or toi-uu.
+- **7.6 Named orders (`nhap_ten_so`).** *(done, under review)*
+  - `bin/nhap_ten_so.js <manifest> <lệnh in.csv>`: one garment per row, each part
+    rebuilt (decision 1) with the row's TEN and SO drawn in and " NU" on a NỮ
+    row's label. The fields are read from the design, then its TEN/SO layers are
+    cut out; their fonts come from the fonts folder (`--fonts`, `$MK_FONTS`,
+    `MK/fonts`).
+  - Print order as the jsx: size by size, every row's shirt, then every row's
+    pants (`pieces`).
+  - `--layout toi-uu` (default, the nester), `nhanh` (shelves + sleeves into the
+    gaps) or `thu-tu` (whole garments stacked, nhap_ten_so.jsx's own page). The
+    nester's options (`--time`, `--shirts-first`, `--by-size`) are refused with
+    the other two. Every layout's sheets are trimmed to their lowest part.
+  - `--form` / `--mau` as in 7.4: an order mixing NAM and NỮ is run once per form.
+  - Shared with 7.4: nhay_size's `specShape`, xep_don_so_luong's `rowParts`,
+    manifest/path helpers and the progress line.
+  - Real run: S2883 S–2XL + `lenhsanxuat.csv`, NAM (15 garments, 90 parts):
+    thu-tu 7 sheets, nhanh 5, toi-uu 5 (60 s); NỮ (5 garments): 2 sheets each.
+  - Open: a number wider than its panel ("33333") prints cut off, as in the jsx.
 - **7.7 Checks against Illustrator.** The same order through both pipelines,
   compared part by part (positions, sheet counts) and by rendering.
 - **7.8 TIFF output.** MuPDF rendering in strips, our TIFF writer, `--tiff` on

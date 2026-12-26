@@ -13,16 +13,19 @@ const { requireShape, mirrorRapShape } = require('./rap_shapes');
 const { buildPart } = require('./part');
 const { sizeRows, soRows } = require('./rows');
 
+// The rập shape a part spec of `size` is cut to, mirrored when the spec says so.
+function specShape({ shapes, variants, rapName }, size, spec) {
+    const shape = requireShape(shapes, size, spec.position, variants[spec.position], rapName);
+    return spec.mirror ? mirrorRapShape(shape) : shape;
+}
+
 // The function rows.js calls to make a part of `size`.
-function partBuilder({ design, shapes, variants, font, rapName }, size) {
-    return spec => {
-        const shape = requireShape(shapes, size, spec.position, variants[spec.position], rapName);
-        return buildPart({
-            design: design.get(spec.part),
-            shape: spec.mirror ? mirrorRapShape(shape) : shape,
-            size, font, name: `${size}_${spec.label}`
-        });
-    };
+function partBuilder(context, size) {
+    return spec => buildPart({
+        design: context.design.get(spec.part),
+        shape: specShape(context, size, spec),
+        size, font: context.font, name: `${size}_${spec.label}`
+    });
 }
 
 // design: part name -> placed element (readers/design); shapes: name -> rập shape
@@ -39,4 +42,4 @@ function nhaySize({ design, shapes, sizes, requested = {}, font, rapName = '' })
     return { tree: makeGroup(placed), box, userUnit: userUnitFor(box), variants };
 }
 
-module.exports = { partBuilder, nhaySize };
+module.exports = { specShape, partBuilder, nhaySize };

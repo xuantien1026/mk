@@ -15,6 +15,10 @@ node bin/nhay_size.js --design S2883.ai --rap "BÓNG ĐÁ - NAM.ai" --sizes S,M,
 # manifest names (rập from --rap, $MK_RAP_DIR or MK/file_rap), nests them, writes
 # "<print command> XEP.pdf", one page per 159 × 500 cm sheet
 node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [--mau 1] [--time 60] [--shirts-first] [--by-size]
+
+# named orders (nhap_ten_so): one garment per row with its name and number (fonts from
+# --fonts, $MK_FONTS or MK/fonts), laid out nested (default), on shelves or in order
+node bin/nhap_ten_so.js "S2883 SIZE.json" lenhsanxuat.csv --form NAM [--layout toi-uu|nhanh|thu-tu] [--fonts DIR]
 ```
 
 ```
@@ -42,7 +46,8 @@ src/
     nhay_size/  options · variants · rap_shapes · part · rows  (size grading, composed from the above)
                 nhay_size · manifest · run · cli
     xep_don_so_luong/  pieces · xep_don_so_luong · options · run · cli  (quantity orders)
-bin/          nhay_size.js · xep_don_so_luong.js             (the commands)
+    nhap_ten_so/  pieces · layouts · nhap_ten_so · options · run · cli  (named orders)
+bin/          nhay_size.js · xep_don_so_luong.js · nhap_ten_so.js  (the commands)
 ```
 
 Conventions: y-up coordinates in points (like PDF and Illustrator's document space);

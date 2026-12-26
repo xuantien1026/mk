@@ -14,13 +14,18 @@ function sideOf(part, size) {
     return part.name.slice(size.length + 1);
 }
 
-// One size's parts, as nhay_size builds them: [{ side, element }] in print order.
-function sizeParts(context, garment, size) {
-    const rows = sizeRows(garment, partBuilder(context, size));
+// The parts in a size's rows (sizeRows'), each moved to where the rows put it:
+// [{ side, element }] in print order.
+function rowParts(rows, size) {
     return rows
         .flatMap(r => findElements(r.element, el => el.info !== undefined))
         .map(({ element, outer }) => ({ side: sideOf(element, size), element: transform(element, outer) }))
         .sort((a, b) => PRINT_SIDES.indexOf(a.side) - PRINT_SIDES.indexOf(b.side));
+}
+
+// One size's parts, as nhay_size builds them.
+function sizeParts(context, garment, size) {
+    return rowParts(sizeRows(garment, partBuilder(context, size)), size);
 }
 
 // partsBySize: size -> sizeParts; counts: size -> pieces. The nester's parts:
@@ -40,4 +45,4 @@ function quantityParts(partsBySize, counts) {
     return out;
 }
 
-module.exports = { sideOf, sizeParts, quantityParts };
+module.exports = { sideOf, rowParts, sizeParts, quantityParts };

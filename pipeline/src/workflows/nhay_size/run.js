@@ -16,7 +16,11 @@ const { manifestOf } = require('./manifest');
 
 // Myriad Pro, as nhay_size.jsx uses; it ships with Illustrator, not with this code.
 const DEFAULT_FONT = 'C:/Program Files/AI/Adobe Illustrator 2023/Support Files/Required/Fonts/MyriadPro-Regular.otf';
-const FILE_IO = Object.freeze({ readFile: f => fs.readFileSync(f), writeFile: (f, data) => fs.writeFileSync(f, data) });
+const FILE_IO = Object.freeze({
+    readFile: f => fs.readFileSync(f),
+    writeFile: (f, data) => fs.writeFileSync(f, data),
+    readdir: d => fs.readdirSync(d)
+});
 
 // --font, else $MK_SIZE_FONT, else Illustrator's Myriad Pro.
 function fontPath(options, env) {
