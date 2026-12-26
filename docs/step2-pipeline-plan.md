@@ -191,9 +191,63 @@ Each phase is reviewed before the next, as in phases 1–6.
     and reported. S2883 predates decision 2: its SO is drawn inside the part
     layers, so its numbers still print. A design with SO on its own layer loses
     them (tested on a fixture).
-- **7.5 Fields.** Reading TEN / SO from their layers; text drawn as outlines,
-  centred on the placeholder (decision 4), with TEN squeezed
-  to `CUSTOMER_NAME_MAX_WIDTH`; the vector digits; the " NU" SIZE label.
+- **7.5 Fields.** *(done, under review, except the vector digits)*
+  - Reading PDF content: `readers/content_lexer` and `content_ops` (tokens →
+    operations) and `readers/page_drawing`, a small interpreter. It reports every
+    painted path and shown text with its colours, line width, matrix, font and
+    top-level layer, and takes 0.2 s on S2883's 2 MB back page.
+  - Fonts: `readers/page_fonts` (PostScript name without the subset tag, ToUnicode)
+    and `text/char_codes` (ToUnicode or WinAnsi → text). `text/font_dir` holds
+    the fonts folder of decision 3: `--fonts`, `$MK_FONTS`, or `MK/fonts`. A
+    missing font stops the run and names it.
+  - `fields/read_fields`: a TEN or SO field is read from its layer. Its geometry
+    (font, size, scaling, rise, matrix) comes from the first text object and its
+    placeholder text. Its appearance is every fill and stroke the layer paints, in
+    order. Illustrator writes a multi-fill text as one text object per fill, plus
+    the strokes as paths: S2883's number is black fill, a 30 pt navy stroke, then
+    white fill, and all three are kept. Colours are CMYK; gray is converted; RGB or
+    spot colours are refused, naming the layer.
+  - `fields/draw_field`: the value as outlines in the field's font, centred on the
+    placeholder's horizontal centre and on its baseline (decision 4), once per
+    paint. TEN is squeezed horizontally about that centre to
+    `domain/fields`'s TEN_MAX_WIDTH, converted through the part's fit.
+  - `fields/overlay` + `buildPart({ overlay, label })`: the fields are drawn over
+    the design in the design's coordinates and stretched with it, as Illustrator
+    stretched the text frame in Step 1. `elements/transform` `fitMatrix` is the
+    shared fit. The label carries " NU" for NỮ orders (`sizeLabelText`).
+  - Real check: S2883 with its back "3" moved onto an SO layer and a TEN copy
+    added (no design follows decision 2 yet). Built backs for "27", "3" and
+    "108"; the numbers keep their look and centre. A long Vietnamese name is
+    squeezed to the S limit. Myriad stood in for JerseyM54, which is not on this PC.
+  - **Warped names (Effect > Warp: Arc).** Designers curve TEN with a live Warp
+    effect, and Illustrator writes such text into the PDF as outlines only. The user
+    chose to keep that workflow, so the text comes from Illustrator's own data:
+    `readers/ascii85`, `text_document` (the AI11TextDocument tree, numeric keys) and
+    `native_doc` (top-level layers and their texts, each text's art style and its
+    Adobe Deform settings, artboards). `fields/native_fields` turns a story into a
+    field anchored at its centre (centre alignment and an unrotated frame required);
+    page coordinates are the artboard's: x − RulerOrigin.x, height − (y −
+    RulerOrigin.y), checked on S2883's back and pant numbers to 0.001 pt.
+    `read_fields` uses it only for a field layer that draws outlines and no text; the
+    appearance is the outlines' paints, one per run.
+  - The Arc: `geometry/arc_warp` (bottom edge → an arc of bend × 180° through the
+    bottom corners, top edge concentric one box-height out, each one cubic Bézier;
+    a point goes to its fraction along both and between them) and
+    `geometry/warp_path` (segments cut into ≤ 5 pt pieces, control points mapped).
+    Measured against Illustrator's own outlines of S2883's "ĐẠI PHÚ GIA FC" (bend
+    34%): 0.013 pt worst over 135 points; the whole chain (native read → field →
+    drawing → warp) lands Illustrator's 151 outline points within 0.009 pt.
+    `fields/warp_field`: a warped field travels as a group carrying its warp and is
+    bent in `buildPart` after the part's fit, as Illustrator re-applies a live
+    effect after a resize. Only Arc, horizontal, bending up, no distortion; others
+    stop with an error naming the layer.
+  - Fonts are matched without spaces, hyphens or case ("UTM-HelvetIns" finds the
+    file "UTM HelvetIns"). `MK/fonts` holds UTM HelvetIns and Jersey M54 (checked
+    against embedded copies; ignored by git). On this PC Illustrator lacks them and
+    drew S2883.ai's name and number in Myriad Pro.
+  - **Not done: the vector digits (SO_AO / SO_QUAN).** In the PDF a digit set is
+    one flat drawing; telling its ten digits apart needs its own rule (for
+    example, a fixed left-to-right order 0–9). Left for a later step.
 - **7.6 Named orders (`nhap_ten_so`).** The second command, with `--layout`
   choosing the packer, nhanh or toi-uu.
 - **7.7 Checks against Illustrator.** The same order through both pipelines,

@@ -36,4 +36,18 @@ function bezierBoundPoints(p0, p1, p2, p3) {
     return [p0, p3].concat(ts.map(t => bezierPoint(p0, p1, p2, p3, t)));
 }
 
-module.exports = { bezierPoint, quadraticRoots, extremaOnAxis, bezierBoundPoints };
+// The curve's control points split at t (de Casteljau): [left four, right four].
+function splitBezier(p0, p1, p2, p3, t) {
+    const lerp = (a, b) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+    const a = lerp(p0, p1), b = lerp(p1, p2), c = lerp(p2, p3);
+    const d = lerp(a, b), e = lerp(b, c), f = lerp(d, e);
+    return [[p0, a, d, f], [f, e, c, p3]];
+}
+
+// The control points of the part of the curve between t0 and t1 (0 <= t0 < t1 <= 1).
+function bezierPiece(p0, p1, p2, p3, t0, t1) {
+    const right = splitBezier(p0, p1, p2, p3, t0)[1];
+    return splitBezier(...right, (t1 - t0) / (1 - t0))[0];
+}
+
+module.exports = { bezierPoint, quadraticRoots, extremaOnAxis, bezierBoundPoints, splitBezier, bezierPiece };

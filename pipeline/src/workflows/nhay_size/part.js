@@ -5,7 +5,9 @@
 const { width, height } = require('../../geometry/bounds');
 const { pathBounds } = require('../../geometry/path');
 const { makePaint, makeShape, makeGroup, makeClip } = require('../../elements/element');
-const { fitTo } = require('../../elements/transform');
+const { compose } = require('../../geometry/matrix');
+const { transform, fitMatrix } = require('../../elements/transform');
+const { placeOverlay } = require('../../fields/warp_field');
 const { sizeLabel } = require('../../label/size_label');
 
 // Drawn when the rập shape has no outline of its own.
@@ -25,14 +27,24 @@ function fitBox(partName, shape, size) {
     return box;
 }
 
+// How the design is stretched onto the shape: the matrix of the part's fit.
+function designFit(design, shape, size) {
+    return fitMatrix(design, fitBox(design.name, shape, size));
+}
+
 // A group named `name`, carrying `info` { size, part, shape } for the manifest.
-function buildPart({ design, shape, size, font, name }) {
+// overlay: elements in the design's coordinates (an order's fields), drawn over it and
+// stretched with it (a warped field bent after: placeOverlay). label: the SIZE label's
+// text (the size, or "M NU").
+function buildPart({ design, shape, size, font, name, overlay = [], label = size }) {
+    const fit = designFit(design, shape, size);
     const art = makeClip(shape.path, [
-        fitTo(design, fitBox(design.name, shape, size)),
-        sizeLabel(font, size, shape.path)
+        transform(design, fit),
+        ...overlay.map(el => placeOverlay(el, compose(fit, design.matrix))),
+        sizeLabel(font, label, shape.path)
     ]);
     const group = makeGroup([art, ...outlineOrCutLine(shape)], name);
     return { ...group, info: { size, part: design.name, shape: shape.name } };
 }
 
-module.exports = { CUT_LINE, outlineOrCutLine, fitBox, buildPart };
+module.exports = { CUT_LINE, outlineOrCutLine, fitBox, designFit, buildPart };

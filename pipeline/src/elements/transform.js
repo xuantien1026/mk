@@ -40,14 +40,18 @@ function moveTo(el, left, top) {
 
 // Stretch (non-uniformly) so the bounds become exactly `box`: nhay_size's resize of
 // the design onto the size's outline.
-function fitTo(el, box) {
+function fitMatrix(el, box) {
     const b = elementBounds(el);
     const sx = width(box) / width(b), sy = height(box) / height(b);
     if (!(sx > 0 && sy > 0 && isFinite(sx) && isFinite(sy))) {
         throw new Error(`Cannot fit a ${width(b)} x ${height(b)} element into a ${width(box)} x ${height(box)} box`);
     }
     const [cx, cy] = center(box), [ox, oy] = center(b);
-    return translate(scale(el, sx, sy, [ox, oy]), cx - ox, cy - oy);
+    return compose(translation(cx - ox, cy - oy), about(scaling(sx, sy), [ox, oy]));
+}
+
+function fitTo(el, box) {
+    return transform(el, fitMatrix(el, box));
 }
 
 // A shape with its matrix applied to the path's points instead. It looks the same,
@@ -58,4 +62,4 @@ function bakeShape(shape) {
     return { ...shape, path: transformPath(shape.path, shape.matrix), matrix: IDENTITY };
 }
 
-module.exports = { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitTo, bakeShape };
+module.exports = { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitMatrix, fitTo, bakeShape };

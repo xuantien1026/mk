@@ -6,7 +6,7 @@ const { scaling } = require('../../src/geometry/matrix');
 const { rectPath, makePath, makeSubpath, lineTo } = require('../../src/geometry/path');
 const { makePaint, makeShape, makeGroup, makePlaced } = require('../../src/elements/element');
 const { elementBounds } = require('../../src/elements/bounds');
-const { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitTo, bakeShape } = require('../../src/elements/transform');
+const { transform, translate, scale, mirrorHorizontal, rotate180, moveTo, fitMatrix, fitTo, bakeShape } = require('../../src/elements/transform');
 
 const rect = (l, b, r, t) => makeShape(rectPath({ left: l, bottom: b, right: r, top: t }), makePaint());
 // A right triangle with its corner at bottom-left: mirroring moves the corner.
@@ -61,6 +61,12 @@ test('primitives work on groups and placed drawings', () => {
 
 test('moveTo puts the top-left corner on the given point', () => {
     assert.deepEqual(elementBounds(moveTo(rect(3, 3, 5, 4), 0, 10)), { left: 0, bottom: 9, right: 2, top: 10 });
+});
+
+test('fitMatrix is the matrix fitTo applies', () => {
+    const box = { left: 10, bottom: 20, right: 30, top: 60 };
+    assert.deepEqual(fitTo(rect(0, 0, 10, 10), box).matrix, fitMatrix(rect(0, 0, 10, 10), box));
+    assert.deepEqual(fitMatrix(rect(0, 0, 10, 10), box), [2, 0, 0, 4, 10, 20]);
 });
 
 test('fitTo stretches the bounds onto the box', () => {

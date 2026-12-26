@@ -1,0 +1,43 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { makeFont } = require('../helpers/fonts');
+const { makePaint, makePlaced } = require('../../src/elements/element');
+const { pathBounds } = require('../../src/geometry/path');
+const { TEN_MAX_WIDTH } = require('../../src/domain/fields');
+const { fieldOverlay, fieldsOfParts } = require('../../src/fields/overlay');
+
+const { font } = makeFont({ A: { advance: 1000, box: [0, 0, 1000, 700] }, 1: { advance: 500, box: [0, 0, 500, 700] } });
+const paint = makePaint({ fill: [0, 0, 0, 1] });
+const field = (layer, order, placeholder) => ({ layer, order, font: 'F', placeholder, matrix: [100, 0, 0, 100, 0, 0], appearance: [paint] });
+
+test('fieldOverlay draws the values in the fields\' drawing order, with each field\'s font', () => {
+    const asked = [];
+    const shapes = fieldOverlay({ SO: field('SO', 2, '1'), TEN: field('TEN', 1, 'A') }, { SO: '1', TEN: 'A' },
+        name => { asked.push(name); return font; }, { size: '1 KID', fit: [1, 0, 0, 1, 0, 0] });
+    assert.deepEqual(shapes.map(s => s.name), ['TEN', 'SO']);
+    assert.deepEqual(asked, ['F', 'F']);
+});
+
+test('TEN is squeezed to its size\'s limit, in the design\'s units through the fit; SO never is', () => {
+    const long = 'A'.repeat(100);   // 100 em x 100 = 10000 pt
+    const fit = [2, 0, 0, 1, 0, 0];   // the design is stretched 2x across
+    const [ten] = fieldOverlay({ TEN: field('TEN', 0, 'A') }, { TEN: long }, () => font, { size: 'M', fit });
+    const b = pathBounds(ten.path);
+    assert.ok(Math.abs((b.right - b.left) - TEN_MAX_WIDTH.M / 2) < 1e-6);
+    const [so] = fieldOverlay({ SO: field('SO', 0, '1') }, { SO: '1'.repeat(100) }, () => font, { size: 'M', fit });
+    assert.ok(pathBounds(so.path).right - pathBounds(so.path).left > 4000);
+});
+
+test('fieldsOfParts gives each part its page\'s fields, or none', () => {
+    const design = new Map([['THAN_SAU', makePlaced({ doc: 1, pageIndex: 0 }, 1, 1)], ['THAN_TRUOC', makePlaced({ doc: 1, pageIndex: 1 }, 1, 1)]]);
+    const byPage = new Map([[0, { SO: 'so' }]]);
+    assert.deepEqual([...fieldsOfParts(design, byPage)], [['THAN_SAU', { SO: 'so' }], ['THAN_TRUOC', {}]]);
+});
+
+test('a warped field comes as one group carrying its warp; an empty value as nothing', () => {
+    const warp = { style: 'arc', bend: 0.3 };
+    const [ten] = fieldOverlay({ TEN: { ...field('TEN', 0, ''), warp } }, { TEN: 'A' }, () => font, { size: 'M', fit: [1, 0, 0, 1, 0, 0] });
+    assert.deepEqual([ten.kind, ten.name, ten.warp, ten.children.length], ['group', 'TEN', warp, 1]);
+    assert.deepEqual(fieldOverlay({ TEN: { ...field('TEN', 0, ''), warp } }, { TEN: '' }, () => font, { size: 'M', fit: [1, 0, 0, 1, 0, 0] }), []);
+});

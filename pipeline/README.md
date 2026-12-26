@@ -20,17 +20,21 @@ node bin/xep_don_so_luong.js "S2883 SIZE.json" lenhsoluong.csv [--form NAM|NU] [
 ```
 src/
   geometry/   matrix · bounds · bezier · path · scanline · trace  (pure math on points and paths)
+              warp_path · arc_warp                            (envelope warps: Illustrator's Warp: Arc)
   elements/   element (constructors) · bounds · visible_bounds · transform · walk  (the element tree and its primitives)
-  domain/     names · rap_names · garment · units          (the business's naming rules)
-  readers/    pdf · ai_private · native_lines · native_path · strip_layers
+  domain/     names · rap_names · garment · units · fields          (the business's naming rules)
+  readers/    pdf · ai_private · native_lines · native_path
               rap_geometry · rap_appearance · rap            (rập file -> shapes)
-              pdf_content · design                           (design file -> placed parts)
+              pdf_content · design · strip_layers            (design file -> placed parts)
+              content_lexer · content_ops · page_drawing · page_fonts  (what a page draws)
+              ascii85 · text_document · native_doc            (Illustrator's live text: text document, layers, warp, artboards)
   writer/     format · path_ops · paint_ops · element_ops    (elements -> content-stream lines)
               sources · embed · page · document              (placed pages as forms, PDF bytes)
-  text/       font · glyph_path · text_path                  (text as outlines)
+  text/       font · glyph_path · text_path · char_codes · font_dir  (text as outlines)
   label/      placement · size_label                         (the SIZE label and where it goes)
   layout/     align · stack · sheet · crop                   (rows, columns, the sheet, the page box)
   orders/     csv · fold · print_command · filters · select (the print command CSV -> orders)
+  fields/     read_fields · native_fields · draw_field · warp_field · overlay  (TEN / SO: read from their layers, drawn as outlines, warped)
   sheets/     spec · products · free_rects · sequential       (print sheets: product packing, layout engine 1)
               print_order · pages                            (print order, one PDF page per sheet)
               nest_shape · nest_job · nest                    (layout engine 2: MK/nester, in-process)
