@@ -1,6 +1,6 @@
 # Production pipeline (no Illustrator): phases
 
-The POC (`poc/nhay_size/`) proved that `nhay_size.jsx` can run headless: it reads the
+The POC (`poc/nhay_size/`, removed once the pipeline replaced it; see commit b47441f) proved that `nhay_size.jsx` can run headless: it reads the
 design's PDF part (one artboard per part, one top-level layer per part) and the rập
 file's zstd native data, and writes the Step-1 layout as a PDF. The production code
 lives in `pipeline/` and follows two rules:
