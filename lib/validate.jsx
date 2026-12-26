@@ -216,10 +216,9 @@ function collectSoVectorErrors(soVector, name) {
     return ['Nhóm "' + name + '" (bộ số vector) không hợp lệ:\n- ' + bad.join('\n- ')];
 }
 
-// Runs every validation against the design document and, if anything fails,
-// throws a single Error listing all problems at once. The document is scanned
-// exactly once (countParts); every check reads from the resulting maps.
-function validateDocument(doc) {
+// Every check for an old-convention design. The document is scanned exactly once
+// (countParts); every check reads from the resulting maps.
+function namedDocumentErrors(doc) {
     var parts  = countParts(doc);
     var counts = parts.counts;
 
@@ -232,7 +231,91 @@ function validateDocument(doc) {
     for (var v = 0; v < SO_VECTOR_NAMES.length; v++) {
         errors = errors.concat(collectSoVectorErrors(parts.items[SO_VECTOR_NAMES[v]], SO_VECTOR_NAMES[v]));
     }
+    return errors;
+}
 
+// ---- New convention (design_parts.jsx): parts, fields and digit sets on layers ----
+
+// How many top-level layers carry each counted name (parts and digit sets).
+function countLayerParts(doc) {
+    var counts = {};
+    for (var i = 0; i < COUNTED_NAMES.length; i++) counts[COUNTED_NAMES[i]] = 0;
+    for (var l = 0; l < doc.layers.length; l++) {
+        var n = doc.layers[l].name;
+        if (counts.hasOwnProperty(n)) counts[n]++;
+    }
+    return counts;
+}
+
+// Each part layer: no sublayers, some art, on an artboard no other part uses.
+// boards: partArtboards'.
+function collectPartLayerErrors(doc, boards) {
+    var bad = [], owner = {};
+    for (var i = 0; i < PART_NAMES.length; i++) {
+        var name = PART_NAMES[i], layer = topLayer(doc, name);
+        if (!layer) continue;
+        if (layer.layers.length > 0) bad.push('lớp ' + name + ' có lớp con — hãy gộp nội dung vào chính lớp ' + name);
+        if (layer.pageItems.length === 0) { bad.push('lớp ' + name + ' trống'); continue; }
+        var board = boards[name];
+        if (board < 0) { bad.push('lớp ' + name + ' không nằm trên artboard nào'); continue; }
+        if (owner.hasOwnProperty(board)) bad.push(owner[board] + ' và ' + name + ' cùng nằm trên artboard ' + (board + 1));
+        else owner[board] = name;
+    }
+    if (bad.length === 0) return [];
+    return ['Mỗi phần phải nằm trên lớp riêng và artboard riêng:\n- ' + bad.join('\n- ')];
+}
+
+// What an item is, for a message: a text frame by its text, else its type.
+function describeItem(item) {
+    return item.typename === 'TextFrame' ? '"' + item.contents + '"' : item.typename;
+}
+
+// The TEN and SO layers: text frames only, each over a part's artboard, at most one
+// of each per part.
+function collectFieldLayerErrors(doc, boards, rects) {
+    var bad = [];
+    for (var f = 0; f < FIELD_LAYER_NAMES.length; f++) {
+        var field = FIELD_LAYER_NAMES[f], seen = {};
+        var items = fieldItems(doc, field, boards, rects);
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (it.item.typename !== 'TextFrame') bad.push('lớp ' + field + ' chỉ được chứa text frame (có ' + it.item.typename + ')');
+            else if (it.part === null) bad.push(field + ' ' + describeItem(it.item) + ' không nằm trên artboard của phần nào');
+            else if (seen[it.part]) bad.push(it.part + ' có nhiều hơn một ' + field);
+            else seen[it.part] = true;
+        }
+    }
+    if (bad.length === 0) return [];
+    return ['Lớp TEN / SO không hợp lệ:\n- ' + bad.join('\n- ')];
+}
+
+// Each digit set layer, checked as collectSoVectorErrors checks a group: items 0–9.
+function collectLayerSoVectorErrors(doc) {
+    var errors = [];
+    for (var v = 0; v < SO_VECTOR_NAMES.length; v++) {
+        var layer = topLayer(doc, SO_VECTOR_NAMES[v]);
+        if (layer) errors = errors.concat(collectSoVectorErrors({ typename: 'GroupItem', pageItems: layer.pageItems }, SO_VECTOR_NAMES[v]));
+    }
+    return errors;
+}
+
+// Every check for a new-convention design.
+function layerDocumentErrors(doc) {
+    var counts = countLayerParts(doc), rects = artboardRects(doc), boards = partArtboards(doc, rects);
+    return [].concat(
+        collectDuplicateErrors(counts),
+        collectShirtErrors(counts),
+        collectPantErrors(counts),
+        collectPartLayerErrors(doc, boards),
+        collectFieldLayerErrors(doc, boards, rects),
+        collectLayerSoVectorErrors(doc));
+}
+
+// Runs every validation against the design document and, if anything fails,
+// throws a single Error listing all problems at once. A new-convention design
+// (parts on layers) gets its own checks, an old one the named-item checks.
+function validateDocument(doc) {
+    var errors = isLayerDesign(doc) ? layerDocumentErrors(doc) : namedDocumentErrors(doc);
     if (errors.length > 0) {
         throw new Error('File thiết kế không hợp lệ — vui lòng sửa các lỗi sau:\n\n'
             + errors.join('\n\n'));

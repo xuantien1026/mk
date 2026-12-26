@@ -2,6 +2,7 @@
 #include "lib/names.jsx"
 #include "lib/config.jsx"
 #include "lib/utils.jsx"
+#include "lib/design_parts.jsx"
 #include "lib/validate.jsx"
 
 // Thrown when the user cancels a dialog — the outer catch ends the script silently.
@@ -220,12 +221,6 @@ function selectOptions() {
 // -------------------------------------------------------
 // Helpers
 // -------------------------------------------------------
-// Existence check via the native getByName (fast, C-level) — do NOT use the scripted
-// findAllItemsByName for this: it walks the whole document tree in interpreted code.
-function hasItem(collection, name) {
-    try { collection.getByName(name); return true; } catch (e) { return false; }
-}
-
 
 function copyItemToDoc(itemName, fromDoc, toDoc) {
     var item = requireItem(fromDoc.pageItems, itemName, fromDoc.name);
@@ -437,6 +432,13 @@ function main() {
     validateDocument(mainDoc);
 
     var options   = selectOptions();
+
+    // The parts, whichever convention the design uses (design_parts.jsx). A
+    // new-convention design is rebuilt in a temporary layer, removed when the script
+    // ends (run).
+    var designSet = designParts(mainDoc);
+    designCleanup = designSet.cleanup;
+
     var sourceDoc = app.open(options.file);
 
     // Output goes to a brand-new document, not a layer in the design file.
@@ -454,14 +456,14 @@ function main() {
     // pant groups — so a shirt-only or pant-only design file just works.
     // A shirt is defined by its body (front + back). Sleeves are optional: some shirts
     // — e.g. basketball jerseys — have none, so detect them separately.
-    var hasShirt   = hasItem(mainDoc.pageItems, THAN_TRUOC) && hasItem(mainDoc.pageItems, THAN_SAU);
-    var hasSleeves = hasShirt && hasItem(mainDoc.pageItems, TAY_TRAI) && hasItem(mainDoc.pageItems, TAY_PHAI);
+    var hasShirt   = !!designSet.parts[THAN_TRUOC] && !!designSet.parts[THAN_SAU];
+    var hasSleeves = hasShirt && !!designSet.parts[TAY_TRAI] && !!designSet.parts[TAY_PHAI];
     // Pants come in two flavours: the original 2-shape (one group per leg) or the
     // 4-shape split (two pieces per leg). Detect per design; 4-shape wins if both sets
     // of groups happen to be present.
-    var has4Pant = hasItem(mainDoc.pageItems, QUAN_TRAI1) && hasItem(mainDoc.pageItems, QUAN_TRAI2)
-                && hasItem(mainDoc.pageItems, QUAN_PHAI1) && hasItem(mainDoc.pageItems, QUAN_PHAI2);
-    var has2Pant = !has4Pant && hasItem(mainDoc.pageItems, QUAN_TRAI) && hasItem(mainDoc.pageItems, QUAN_PHAI);
+    var has4Pant = !!designSet.parts[QUAN_TRAI1] && !!designSet.parts[QUAN_TRAI2]
+                && !!designSet.parts[QUAN_PHAI1] && !!designSet.parts[QUAN_PHAI2];
+    var has2Pant = !has4Pant && !!designSet.parts[QUAN_TRAI] && !!designSet.parts[QUAN_PHAI];
     var hasPant  = has4Pant || has2Pant;
     if (!hasShirt && !hasPant) {
         throw new Error('File thiết kế không có nhóm thân áo (THAN_TRUOC + THAN_SAU) lẫn nhóm quần (QUAN_TRAI + QUAN_PHAI hoặc QUAN_TRAI1 + QUAN_TRAI2 + QUAN_PHAI1 + QUAN_PHAI2).');
@@ -500,21 +502,21 @@ function main() {
     var frontDesign, backDesign, leftSleeve, rightSleeve;
     var leftPant, rightPant, leftPant1, leftPant2, rightPant1, rightPant2;
     if (hasShirt) {
-        frontDesign = requireItem(mainDoc.pageItems, THAN_TRUOC, mainDoc.name);
-        backDesign  = requireItem(mainDoc.pageItems, THAN_SAU,   mainDoc.name);
+        frontDesign = designSet.parts[THAN_TRUOC];
+        backDesign  = designSet.parts[THAN_SAU];
         if (hasSleeves) {
-            leftSleeve  = requireItem(mainDoc.pageItems, TAY_TRAI,   mainDoc.name);
-            rightSleeve = requireItem(mainDoc.pageItems, TAY_PHAI,   mainDoc.name);
+            leftSleeve  = designSet.parts[TAY_TRAI];
+            rightSleeve = designSet.parts[TAY_PHAI];
         }
     }
     if (has2Pant) {
-        leftPant    = requireItem(mainDoc.pageItems, QUAN_TRAI,  mainDoc.name);
-        rightPant   = requireItem(mainDoc.pageItems, QUAN_PHAI,  mainDoc.name);
+        leftPant    = designSet.parts[QUAN_TRAI];
+        rightPant   = designSet.parts[QUAN_PHAI];
     } else if (has4Pant) {
-        leftPant1   = requireItem(mainDoc.pageItems, QUAN_TRAI1, mainDoc.name);
-        leftPant2   = requireItem(mainDoc.pageItems, QUAN_TRAI2, mainDoc.name);
-        rightPant1  = requireItem(mainDoc.pageItems, QUAN_PHAI1, mainDoc.name);
-        rightPant2  = requireItem(mainDoc.pageItems, QUAN_PHAI2, mainDoc.name);
+        leftPant1   = designSet.parts[QUAN_TRAI1];
+        leftPant2   = designSet.parts[QUAN_TRAI2];
+        rightPant1  = designSet.parts[QUAN_PHAI1];
+        rightPant2  = designSet.parts[QUAN_PHAI2];
     }
 
     function resizeAndMask(design, maskShape, instanceName, sizeName) {
@@ -765,8 +767,8 @@ function main() {
     // them. Each gets its own row below the last one, inside the artboard like everything
     // else (off-canvas items report clamped bounds).
     for (var sv = 0; sv < SO_VECTOR_NAMES.length; sv++) {
-        if (!hasItem(mainDoc.pageItems, SO_VECTOR_NAMES[sv])) continue;
-        var soVector = mainDoc.pageItems.getByName(SO_VECTOR_NAMES[sv]).duplicate(outputLayer, ElementPlacement.PLACEATEND);
+        if (!designSet.soVectors[SO_VECTOR_NAMES[sv]]) continue;
+        var soVector = designSet.soVectors[SO_VECTOR_NAMES[sv]].duplicate(outputLayer, ElementPlacement.PLACEATEND);
         var svb      = soVector.visibleBounds;
         var soRowH   = (svb[1] - svb[3]) + padding * 2;
         fitRow(soRowH);
@@ -778,12 +780,18 @@ function main() {
     alert('Hoàn thành nhảy size. Bạn có thể chỉnh sửa thiết kế, sau đó chạy bước tiếp theo: nhap_ten_so.jsx');
 }
 
+// Removes what designParts added to the design (a new-convention design's temporary
+// layer); set by main once the parts are built.
+var designCleanup = null;
+
 function run() {
     try {
         main();
     } catch (e) {
         if (e instanceof CancelledError) return; // user cancelled — end silently
         alert('Error: ' + e.message + '\nLine: ' + e.line);
+    } finally {
+        if (designCleanup) designCleanup();
     }
 }
 
