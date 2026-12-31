@@ -5,7 +5,7 @@
 # Always pre-releases, with tags that do not start with "v": the client's download link points
 # at the latest full release, and a "v" tag starts release.yml.
 
-name: Fabric color compensation beta
+name: "bu-mau-vai: beta"
 
 on:
   pull_request:
@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           base="$(node -p "require('./package.json').version")-beta.$PR"
-          last=$(gh release list --limit 1000 --json tagName -q "[.[].tagName | select(startswith(\"fabric-v$base.\")) | split(\".\") | last | tonumber] | max // 0")
+          last=$(gh release list --limit 1000 --json tagName -q "[.[].tagName | select(test(\"^bu-mau-vai-v$base\\\\.[0-9]+\$\")) | split(\".\") | last | tonumber] | max // 0")
           echo "PANEL_VERSION=$base.$((last + 1))" >> "$GITHUB_ENV"
 
       - run: npm run zip
@@ -66,7 +66,7 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          tag="fabric-v$PANEL_VERSION" file="Bu-mau-vai-$PANEL_VERSION.zip"
+          tag="bu-mau-vai-v$PANEL_VERSION" file="$tag.zip"
           gh release create "$tag" "dist/$file" --prerelease --target "$COMMIT" \
             --title "Bù màu vải $PANEL_VERSION" --notes "Beta of #$PR: $TITLE"
           link="https://github.com/$GH_REPO/releases/download/$tag/$file"
@@ -85,7 +85,7 @@ jobs:
     steps:
       - name: Delete the betas of this pull request
         run: |
-          tags=$(gh release list --limit 1000 --json tagName,isPrerelease -q ".[] | select(.isPrerelease) | .tagName | select(test(\"^fabric-v[0-9.]+-beta\\\\.$PR\\\\.[0-9]+\$\"))")
+          tags=$(gh release list --limit 1000 --json tagName,isPrerelease -q ".[] | select(.isPrerelease) | .tagName | select(test(\"^bu-mau-vai-v[0-9.]+-beta\\\\.$PR\\\\.[0-9]+\$\"))")
           [ -n "$tags" ] || exit 0
           for tag in $tags; do gh release delete "$tag" --yes --cleanup-tag; done
           gh pr comment "$PR" --edit-last --body "The beta versions of this pull request are deleted, now that it is closed."

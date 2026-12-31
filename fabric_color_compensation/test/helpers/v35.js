@@ -1,5 +1,5 @@
-// What version 3.5 computed (recorded from its source, in git up to
-// commit 980534c), which this version must match.
+// What version 3.5 computed (recorded from its source, in the commits of
+// pull request 14), which this version must match.
 'use strict';
 
 const crypto = require('node:crypto');

@@ -1,7 +1,7 @@
 # Runs the tests of fabric_color_compensation/ on every push that changes it, on any branch.
 # They fail below 100% coverage, and one of them builds the whole panel.
 
-name: Fabric color compensation
+name: "bu-mau-vai: test"
 
 on:
   push:
