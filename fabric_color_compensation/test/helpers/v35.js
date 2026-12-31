@@ -1,4 +1,5 @@
-// What version 3.5 computed (tools/record_v35.js), which the rewrite must match.
+// What version 3.5 computed (recorded from its source, in git up to
+// commit 980534c), which this version must match.
 'use strict';
 
 const crypto = require('node:crypto');

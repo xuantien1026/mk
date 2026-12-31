@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Its own id, so it runs beside version 3.5 (com.bumau.panel) while it is being rewritten. -->
+<!-- Not the id of version 3.5 (com.bumau.panel), so both can be installed. -->
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.bumau4" ExtensionBundleVersion="4.0.0" ExtensionBundleName="Bu mau vai 4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.bumau4.panel" Version="4.0.0"/>
@@ -26,7 +26,7 @@
         </Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>Bu mau vai 4 (thu nghiem)</Menu>
+          <Menu>Bu mau vai 4</Menu>
           <Geometry>
             <Size>
               <Height>760</Height>

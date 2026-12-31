@@ -153,10 +153,14 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
      searches), typing in the design rows, and the 48 common colours show the same.
    - Not checked yet, since only a real panel can: a click with the eyedropper, the file
      dialogs, opening the charts.
-7. **Switch over.** Compare with 3.5 on copies of real designs, delete the old source,
-   rewrite `HUONG DAN.txt`, and release as 4.0.
+7. **Switch over.** *(done, except the check on real work)* The 3.5 source and its recorder
+   are deleted (in git up to commit `980534c`), and `npm run zip` makes the 4.0 package:
+   panel, installer and a new `HUONG DAN.txt`.
+   - 4.0 keeps its own id, so it installs beside 3.5, which stays usable.
+   - **Still to do:** trying 4.0 on real designs. Put off by decision on 2026-12-31, together
+     with the comparison with 3.5 on copies of them.
 
-**Moving colours from 3.5:** before installing 4.0, export each set with "Lưu bộ màu ra
+**Moving colours from 3.5:** export each set with "Lưu bộ màu ra
 file", then import it. Colours carry over; locks, names and history do not. 4.0 saves under a
 new key and leaves the 3.5 data alone, so going back stays possible.
 
@@ -175,8 +179,7 @@ Found while reading 3.5; to decide once the port is done:
 - The white overlay is on by default.
 - Replacing a spot colour turns it into plain CMYK.
 - (Kept as in 3.5 for now, decided 2026-12-31.) Text with several colours in one frame is not
-  replaced, without a warning, and scanning
-  lists it as "0-0-0-0". Illustrator gives white as the current fill of such text, which 3.5
-  takes for an Appearance colour. The fix also needs the character-by-character replacing
+  replaced, without a warning, and scanning lists it as "0-0-0-0". Illustrator gives white as
+  the current fill of such text, which 3.5 takes for an Appearance colour. The fix also needs the character-by-character replacing
   checked in Illustrator: nothing has reached it there yet.
 - Sharing between machines, and adding the panel to the `MK.zip` release.

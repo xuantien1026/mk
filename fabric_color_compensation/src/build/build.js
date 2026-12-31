@@ -16,6 +16,8 @@ const ASSETS = Object.freeze({
     'charts/PANTONE 14 TRANG.pdf': 'charts/PANTONE 14 TRANG.pdf'
 });
 const OLDEST_PANEL_BROWSER = 'chrome74';   // CEP 10, in Illustrator 2021
+// What goes beside the panel for the user, who installs it by double-clicking.
+const INSTALLER = Object.freeze(['CAI DAT.bat', 'GO CAI DAT.bat', 'HUONG DAN.txt']);
 const BOM = '\uFEFF';
 
 function writeFile(file, text) {
@@ -53,6 +55,15 @@ function bundlePanel(root, out) {
     requireOldBuiltIns(fs.readFileSync(path.join(out, 'panel.js'), 'utf8'));
 }
 
+// Windows runs a .bat reliably only with its own line ends, whatever git checked out.
+function withWindowsLines(text) {
+    return text.replace(/\r?\n/g, '\r\n');
+}
+
+function copyInstaller(root, out) {
+    for (const name of INSTALLER) writeFile(path.join(out, name), withWindowsLines(fs.readFileSync(path.join(root, 'installer', name), 'utf8')));
+}
+
 // Replaces the folder `out` with a fresh build and returns it.
 function build(root, out) {
     fs.rmSync(out, { recursive: true, force: true });
@@ -62,4 +73,4 @@ function build(root, out) {
     return out;
 }
 
-module.exports = { hostSource, hostCode, build };
+module.exports = { hostSource, hostCode, copyInstaller, build };

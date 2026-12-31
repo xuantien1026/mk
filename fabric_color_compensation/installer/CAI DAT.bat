@@ -1,7 +1,7 @@
 @echo off
 setlocal
-set "SRC=%~dp0com.bumau.panel"
-set "DST=%APPDATA%\Adobe\CEP\extensions\com.bumau.panel"
+set "SRC=%~dp0com.bumau4.panel"
+set "DST=%APPDATA%\Adobe\CEP\extensions\com.bumau4.panel"
 if not exist "%SRC%\CSXS\manifest.xml" (
   echo Hay GIAI NEN toan bo file zip truoc, roi chay lai CAI DAT.bat
   pause
@@ -28,6 +28,6 @@ if errorlevel 1 (
 )
 for %%V in (10 11 12) do reg add "HKCU\Software\Adobe\CSXS.%%V" /v PlayerDebugMode /t REG_SZ /d 1 /f >nul
 echo.
-echo Da cai xong, ban 3.5. Hay mo Illustrator (2021 tro len).
-echo Mo app tai: Window - Extensions - Bu mau vai
+echo Da cai xong, ban 4.0. Ban 3.5 (neu co) van con nguyen. Hay mo Illustrator (2021 tro len).
+echo Mo app tai: Window - Extensions - Bu mau vai 4
 pause
