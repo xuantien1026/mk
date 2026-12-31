@@ -1,0 +1,106 @@
+# Releases a final version of the panel in fabric_color_compensation/ when a pull request with
+# a new version is merged: main has a version in package.json that is not released yet. (Its
+# assets/manifest.xml must have the same one.) Merging without a new version releases nothing.
+#
+# The users' download link always gives the newest final version:
+#   https://github.com/xuantien1026/mk/releases/download/bu-mau-vai-latest/bu-mau-vai.zip
+#
+# Never GitHub's "Latest" release: that is MK.zip's, whose download link depends on it.
+
+name: "bu-mau-vai: release"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - fabric_color_compensation/**
+      - lib/json.jsx # shared: goes into the panel
+      - .github/workflows/fabric-color-compensation-release.yml
+
+permissions:
+  contents: read
+
+concurrency: fabric-color-compensation-release # they all update the same link
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is-new: ${{ steps.version.outputs.is-new }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Is the version new?
+        id: version
+        run: |
+          version=$(jq -r .version fabric_color_compensation/package.json)
+          released=$(gh release list --limit 1000 --json tagName -q "any(.[]; .tagName == \"bu-mau-vai-v$version\")")
+          if [ "$released" = true ]; then
+            is_new=false
+            echo "::notice::Version $version is released already. To release these changes, merge a new version in package.json and assets/manifest.xml."
+          else
+            is_new=true
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "is-new=$is_new" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: check
+    if: needs.check.outputs.is-new == 'true'
+    permissions:
+      contents: write # create the releases
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: fabric_color_compensation
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: bu-mau-vai-v${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: fabric_color_compensation/.node-version
+          cache: npm
+          cache-dependency-path: fabric_color_compensation/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm run zip
+
+      # Before the version itself, whose release marks it as done: when a step fails, running
+      # the job again does what is left.
+      - name: Update the download link
+        run: |
+          cp "dist/$TAG.zip" dist/bu-mau-vai.zip
+          notes="Bản $VERSION. Link tải này luôn là bản mới nhất: https://github.com/$GH_REPO/releases/tag/$TAG"
+          gh release view bu-mau-vai-latest > /dev/null 2>&1 \
+            || gh release create bu-mau-vai-latest --latest=false --title "Bù màu vải (bản mới nhất)" --notes "$notes"
+          gh release upload bu-mau-vai-latest dist/bu-mau-vai.zip --clobber
+          gh release edit bu-mau-vai-latest --notes "$notes"
+
+      - name: Publish the version
+        run: |
+          previous=$(gh release list --limit 1000 --json tagName -q '[.[].tagName | select(test("^bu-mau-vai-v[0-9.]+$"))] | first // ""')
+          gh release create "$TAG" "dist/$TAG.zip" --target "$GITHUB_SHA" --latest=false \
+            --title "Bù màu vải $VERSION" --generate-notes ${previous:+--notes-start-tag "$previous"}
+
+      - name: Check that MK.zip's download link still works
+        run: |
+          latest=$(gh api "repos/$GH_REPO/releases/latest" -q .tag_name)
+          case "$latest" in v*) ;; *) echo "::error::GitHub's latest release is $latest, not MK's."; exit 1 ;; esac

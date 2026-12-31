@@ -1,0 +1,57 @@
+﻿BÙ MÀU VẢI - APP CHO ILLUSTRATOR (WINDOWS) - BẢN {{version}}
+=====================================================
+
+A. CÀI ĐẶT
+1. GIẢI NÉN toàn bộ file zip app. Không chạy khi còn nằm trong zip.
+2. Lưu file, tắt Illustrator. Bấm đúp CAI DAT.bat, đọc thông báo, bấm C để cài.
+3. Mở Illustrator > Window > Extensions > Bu mau vai 4.
+Bản 3.5 (nếu có) không bị gỡ, hai bản chạy riêng, không ảnh hưởng nhau.
+
+B. CHUYỂN MÀU TỪ BẢN 3.5
+Bản 4.0 không tự lấy màu của bản 3.5. Làm lần lượt với từng bộ màu:
+1. Trong app bản 3.5, tab "Bộ màu" > "Lưu bộ màu ra file".
+2. Trong app bản 4.0, tab "Bộ màu": đặt tên rồi bấm "Tạo bộ mới".
+3. Bấm "Đưa file màu vào bộ này", chọn file vừa lưu.
+Màu được chuyển đủ. Dấu khóa, tên người chọn và các màu lần trước thì không,
+nên hãy khóa lại những màu đã in đúng.
+
+C. DÙNG HẰNG NGÀY
+1. Nhìn dòng đầu tab "Màu thiết kế" để biết đang dùng bộ nào.
+2. Quét chọn thiết kế (phím V), bấm "Quét màu vùng đang chọn".
+   Màu nào đã có trong bộ thì tự hiện sẵn.
+3. Màu chưa có, chọn một trong các cách:
+   - Gõ 4 số C M Y K.
+   - Gõ mã trên bảng đã in (ví dụ P0036) vào một ô bất kỳ.
+   - Bấm "Chọn trong bảng mẫu".
+   - Bấm cây bút rồi bấm vào màu có sẵn trong file.
+   Để trống thì màu đó giữ nguyên.
+4. "Lưu màu": lưu vào bộ màu, chưa đổi file.
+   "Bù màu cả file" hoặc "Chỉ bù vùng đang chọn": đổi màu trong file.
+   Có tích "Lưu màu khi bù màu" thì lưu luôn vào bộ, không tích thì không lưu.
+5. Ctrl+Z một lần để về màu gốc. App không tự lưu file thiết kế.
+6. Màu đã in thử và đúng: bấm "Khóa màu" để không bị đổi nhầm.
+
+D. BỘ MÀU
+- Khác vải, khác máy in hoặc khác nhiệt thì tạo bộ màu riêng.
+- Đổi tên: gõ tên mới, bấm "Đổi tên bộ đang dùng".
+- Xóa: bấm "Xóa bộ này" hai lần. Không lấy lại được, nên lưu ra file trước.
+- "Bù mọi màu theo bảng mẫu" đổi mọi màu trong file, cần so ít nhất 12 màu ở
+  mục "So màu chung". Chỉ bấm một lần cho mỗi file.
+
+E. DÙNG TRÊN NHIỀU MÁY
+Bản này không còn đồng bộ qua Google Drive. Bộ màu chỉ nằm trên máy của bạn,
+app tự lưu sau mỗi lần đổi, trong thư mục:
+   C:\Users\<tên của bạn>\AppData\Roaming\Bu mau vai
+Gỡ app hay cập nhật Illustrator không làm mất thư mục này. Đừng sửa file trong đó.
+Muốn chuyển sang máy khác: "Lưu bộ màu ra file", chép file sang máy kia rồi
+"Đưa file màu vào bộ này". Nên lưu ra file thường xuyên để dự phòng.
+
+F. LƯU Ý
+- App chưa có chữ ký số. Bộ cài bật chế độ cho phép Adobe chạy app chưa ký
+  (PlayerDebugMode, CSXS 10, 11 và 12), chỉ cho tài khoản Windows của bạn.
+  Khi chế độ này bật, đừng cài app Adobe lạ không rõ nguồn.
+- Chữ có nhiều màu trong cùng một khung chữ không được đổi màu và app không
+  báo. Hãy tự kiểm tra những khung chữ đó.
+- Cần Illustrator 2021 trở lên. Bản 4.0 mới, hãy thử trên bản sao của file
+  trước khi dùng cho file thật.
+- Muốn gỡ: tắt Illustrator, chạy GO CAI DAT.bat.
