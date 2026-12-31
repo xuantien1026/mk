@@ -1,0 +1,146 @@
+# Fabric color compensation: rewrite plan
+
+Rewrite `fabric_color_compensation/` (Illustrator panel "Bù màu vải", version 3.5) to the
+rules `pipeline/` follows:
+
+- **Small primitives, composed.** One small function per job; features only combine them.
+- **100% tested.** `npm test` fails below 100% line, branch or function coverage, and every
+  source file is loaded by the suite, so an untested file fails too.
+
+The Google Drive sync is removed. Sharing between machines is a later iteration.
+
+This is a port: apart from the sync, the panel behaves as 3.5 does. Behaviour changes are
+listed at the end and are made separately, so a difference in output is always a bug.
+
+## What is there now
+
+| File | Holds | Problem |
+|------|-------|---------|
+| `host.jsx` | everything that runs in Illustrator | `bmReplace` is 110 lines with 7 nested functions; `bmWalk` is shared through a mutable `info` object |
+| `panel.js` | all screens, state, search, colour matching | state, HTML and Illustrator calls mixed in the same functions |
+| `sync.js` | Drive sync **and the only colour storage** | cannot simply be deleted |
+| `data.js`, `pantone.js` | 48 targets, 2,427 chart codes (A-F), 2,585 palette colours, CMYK-to-RGB table, curve fitting | data and logic mixed; palette is one 104 KB line |
+| `core.js` | applying a compensation, reading the backup file | also pasted into `host.jsx`, where nothing calls it: that copy is dropped |
+
+## Decisions (confirmed 2026-12-31)
+
+1. **Keep several named colour sets on one machine: yes.** In 3.5 a named set
+   exists only as a folder in the shared Drive. Without a replacement, each machine would
+   have a single set, but fabrics, printers and temperatures need separate ones.
+2. **Keep locking as a plain on/off flag: yes.** It still protects a
+   print-tested colour from being overwritten. Owner names and "who locked first" go away.
+3. **Two development-only dependencies: yes.** `esbuild` bundles the panel, so
+   its source can be CommonJS modules like `pipeline/`. `jsdom` tests the DOM code. Neither
+   is shipped. This departs from the pipeline's "no test dependencies".
+
+## Structure
+
+```
+fabric_color_compensation/
+  package.json          npm test (100% gate) · npm run build
+  bin/build.js          src + assets -> dist/com.bumau4.panel (git-ignored)
+  installer/            CAI DAT.bat · GO CAI DAT.bat · HUONG DAN.txt
+  assets/               manifest.xml · index.html · panel.css · the two chart PDFs
+  src/
+    build/              the build itself
+    color/              cmyk · display_rgb · lab · distance
+    chart/              targets · chart_codes · palette · lookup · nearest   (+ data as JSON)
+    compensation/       linear_solve · fit · ink_limit · apply · replacements
+    sets/               color_set · set_file · store
+    panel/
+      state/            design_colors · palette_browser · common_colors
+      views/            one function per piece of HTML: state in, string out
+      controllers/      scan · apply · pick · sets · backup
+      bridge.js         calls to Illustrator
+      main.js           wires the above to the page
+    host/               ExtendScript (ES3), one job per file; see below
+  test/                 mirrors src/; helpers/ has the fake Illustrator document
+```
+
+- **`sets/`** replaces `sync.js`. `color_set` is pure: set, remove, lock, unlock and restore
+  a colour, each returning a new set. `store` only loads and saves. Later sharing plugs in
+  behind `store`; nothing for it is built now.
+- **`panel/`** splits deciding from drawing: state functions are pure, views return strings,
+  and controllers are the only code that touches both the page and Illustrator.
+- **The backup file** (`BUMAU1` .txt) keeps its format, so files from 3.5 still open. Until
+  sharing is built, it is also how to move colours between machines.
+
+### Illustrator side
+
+Scanning and replacing both start from one primitive, `collectColorUses(items)`. It returns
+plain records: which item, fill or stroke, CMYK value, area, and character position.
+
+```
+scan    = collectColorUses -> group by colour -> sort
+replace = collectColorUses -> keep mapped colours -> apply each -> overlays -> restore locks and selection
+```
+
+```
+host/  reply · log · document · selection · locks · cmyk · mark
+       uses/       walk · path_uses · text_uses · appearance_uses · gradient_uses · collect
+       apply/      apply_path · apply_text · apply_appearance · gradient_copy · apply_gradient
+       overlay/    rasterize · trace · clean · cover
+       commands/   scan · replace · eyedropper · open_chart · file_dialogs
+```
+
+The 3.5 code contains workarounds that look accidental but are not. Each gets a comment and
+a test:
+
+- Read every colour before changing any, or a new colour can be replaced a second time.
+- Apply in one Illustrator call, so one Ctrl+Z undoes it.
+- Copy a gradient before changing it; other artwork may share it.
+- Change only one path of a compound path; traced logos can have thousands.
+- Remember text by frame and character position, never by character reference.
+- Retry reading gradient text, which sometimes fails; try the three ways of setting it.
+- Unlock an item and its parents only as needed, then lock them again.
+
+## Testing
+
+- **Runner:** `node:test` with built-in coverage, on the Node version `pipeline/` pins.
+- **ExtendScript counts too.** Tests run `.jsx` files with `vm`, as the root `test/` does. A
+  probe confirmed Node reports their coverage when the script's filename is a `file://` URL.
+- **Same results as 3.5.** Before rewriting, the old code's outputs are saved as fixtures:
+  curve fitting, compensated colours, screen colours, nearest colours, code lookup and
+  backup files. The new code must match them.
+- **What this cannot prove:** that Illustrator behaves like the fake document. Each host
+  phase therefore ends with a short check in Illustrator on a small sample file: paths,
+  compound paths, text, text coloured in Appearance, gradients, locked items and an image.
+
+## Phases
+
+Each phase ends with green tests at 100% and stops for review. The new code grows beside
+`com.bumau.panel/`, which stays usable until phase 7.
+
+1. **Foundation.** *(done)* `package.json`, coverage gate, load-every-file test, 3.5 fixtures
+   (`tools/record_v35.js` -> `test/fixtures/v35.json`), build, and the bridge to Illustrator.
+   - Host tests remove the built-ins ExtendScript lacks, and the build refuses newer syntax.
+   - Host files are loaded one by one from `src/host/files.js`; `lib/json.jsx` is shared.
+   - The new panel has its own id (`com.bumau4.panel`), so it installs beside 3.5.
+   - Checked in Illustrator 27.1.1: the built host files load and answer in Vietnamese.
+2. **Colour and chart.** `color/`, `chart/`; the palette becomes readable JSON.
+3. **Compensation and sets.** `compensation/`, `sets/`.
+4. **Host: scan and replace.** `uses/`, `apply/` and their commands. The riskiest phase.
+5. **Host: the rest.** Overlay, eyedropper, charts, file dialogs.
+6. **Panel.** State, views, controllers, for all three tabs, without the Drive screens.
+7. **Switch over.** Compare with 3.5 on copies of real designs, delete the old source,
+   rewrite `HUONG DAN.txt`, and release as 4.0.
+
+**Moving colours from 3.5:** before installing 4.0, export each set with "Lưu bộ màu ra
+file", then import it. Colours carry over; locks, names and history do not. 4.0 saves under a
+new key and leaves the 3.5 data alone, so going back stays possible.
+
+## Risks
+
+- **Old Illustrator versions.** The manifest allows Illustrator 2021, whose panels run on an
+  older browser engine. The build targets it, but 3.5 was only used for real on 2025.
+- **Overlay tracing** depends on Illustrator's Image Trace, so unit tests only cover the
+  steps around it. It needs a check by eye.
+
+## Not in this rewrite
+
+Found while reading 3.5; to decide once the port is done:
+
+- "Bù màu" does not mark the file as compensated, so "Bù mọi màu" can then correct it twice.
+- The white overlay is on by default.
+- Replacing a spot colour turns it into plain CMYK.
+- Sharing between machines, and adding the panel to the `MK.zip` release.

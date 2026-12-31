@@ -1,0 +1,61 @@
+// Builds the installable panel folder from src/ and assets/.
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const esbuild = require('esbuild');
+const { SHARED, HOST_FILES } = require('../host/files');
+const { requireLegacySyntax } = require('./legacy_syntax');
+
+const ASSETS = Object.freeze({
+    'manifest.xml': 'CSXS/manifest.xml',
+    'index.html': 'index.html',
+    'panel.css': 'panel.css'
+});
+const OLDEST_PANEL_BROWSER = 'chrome74';   // CEP 10, in Illustrator 2021
+const BOM = '\uFEFF';
+
+function writeFile(file, text) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+}
+
+function hostSource(root, name) {
+    return SHARED.includes(name) ? path.join(root, '..', 'lib', name) : path.join(root, 'src', 'host', name);
+}
+
+// ExtendScript reads a file as UTF-8 only when it starts with a byte order mark.
+function hostCode(file) {
+    const code = fs.readFileSync(file, 'utf8').replace(BOM, '');
+    requireLegacySyntax(code, file);
+    return BOM + code;
+}
+
+function copyHost(root, out) {
+    for (const name of HOST_FILES) writeFile(path.join(out, 'host', name), hostCode(hostSource(root, name)));
+}
+
+function copyAssets(root, out) {
+    for (const [from, to] of Object.entries(ASSETS)) writeFile(path.join(out, to), fs.readFileSync(path.join(root, 'assets', from)));
+}
+
+// One script that defines the global `Panel`, which index.html starts.
+function bundlePanel(root, out) {
+    esbuild.buildSync({
+        entryPoints: [path.join(root, 'src', 'panel', 'main.js')],
+        outfile: path.join(out, 'panel.js'),
+        bundle: true, format: 'iife', globalName: 'Panel', charset: 'utf8',
+        target: OLDEST_PANEL_BROWSER, logLevel: 'silent'
+    });
+}
+
+// Replaces the folder `out` with a fresh build and returns it.
+function build(root, out) {
+    fs.rmSync(out, { recursive: true, force: true });
+    copyAssets(root, out);
+    copyHost(root, out);
+    bundlePanel(root, out);
+    return out;
+}
+
+module.exports = { hostSource, hostCode, build };

@@ -1,0 +1,16 @@
+{
+  "name": "mk-fabric-color-compensation",
+  "private": true,
+  "description": "Illustrator panel that compensates design colours for the fabric they print on.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "scripts": {
+    "build": "node bin/build.js",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-include=src/**/*.jsx --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

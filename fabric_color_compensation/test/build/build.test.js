@@ -1,0 +1,46 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const { hostSource, hostCode, build } = require('../../src/build/build');
+const { HOST_FILES } = require('../../src/host/files');
+const { ROOT } = require('../helpers/host_env');
+
+function tempDir(t) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bumau-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+}
+
+test('hostSource takes shared files from lib/ and the rest from src/host/', () => {
+    assert.equal(hostSource('/mk/fcc', 'json.jsx'), path.join('/mk/lib/json.jsx'));
+    assert.equal(hostSource('/mk/fcc', 'reply.jsx'), path.join('/mk/fcc/src/host/reply.jsx'));
+});
+
+test('hostCode starts with exactly one byte order mark', t => {
+    const file = path.join(tempDir(t), 'a.jsx');
+    for (const start of ['', '\uFEFF']) {
+        fs.writeFileSync(file, start + 'var a = "Đỏ";');
+        assert.equal(hostCode(file), '\uFEFFvar a = "Đỏ";');
+    }
+});
+
+test('build replaces the folder with the assets, the host files and the panel script', t => {
+    const out = path.join(tempDir(t), 'panel');
+    fs.mkdirSync(out);
+    fs.writeFileSync(path.join(out, 'old.js'), '');
+    assert.equal(build(ROOT, out), out);
+    const files = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
+        .map(e => path.relative(out, path.join(e.parentPath, e.name)).replaceAll('\\', '/'));
+    assert.deepEqual(files.sort(), ['CSXS/manifest.xml', 'index.html', 'panel.css', 'panel.js', ...HOST_FILES.map(f => 'host/' + f)].sort());
+});
+
+test('the panel script defines Panel.start', t => {
+    const out = build(ROOT, path.join(tempDir(t), 'panel'));
+    const context = vm.createContext({});
+    vm.runInContext(fs.readFileSync(path.join(out, 'panel.js'), 'utf8'), context);
+    assert.equal(vm.runInContext('typeof Panel.start', context), 'function');
+});

@@ -1,0 +1,2 @@
+/* Neutral grey, so the panel does not tint how colours are judged. */
+body { margin: 0; padding: 12px; background: #c9c9c9; color: #111; font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
