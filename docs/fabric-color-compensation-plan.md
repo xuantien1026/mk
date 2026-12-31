@@ -186,4 +186,4 @@ Found while reading 3.5; to decide once the port is done:
   replaced, without a warning, and scanning lists it as "0-0-0-0". Illustrator gives white as
   the current fill of such text, which 3.5 takes for an Appearance colour. The fix also needs the character-by-character replacing
   checked in Illustrator: nothing has reached it there yet.
-- Sharing between machines, and adding the panel to the `MK.zip` release.
+- Sharing between machines. (The panel is released apart from `MK.zip`, with `fabric-v` tags.)
