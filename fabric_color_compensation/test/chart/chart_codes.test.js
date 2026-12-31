@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { CHART_CODES, range, withInks, grid, ramp, totalInk, chartCode, parseChartCode } = require('../../src/chart/chart_codes');
+const { CHART_CODES, range, withInks, grid, ramp, chartCode, parseChartCode } = require('../../src/chart/chart_codes');
 const { V35, checksum } = require('../helpers/v35');
 
 test('range includes both ends', () => {
@@ -16,9 +16,8 @@ test('grid changes the last ink of the order fastest', () => {
     assert.deepEqual(grid('MC', { C: [0, 50], M: [0, 10] }), [[0, 0, 0, 0], [50, 0, 0, 0], [0, 10, 0, 0], [50, 10, 0, 0]]);
 });
 
-test('ramp and totalInk', () => {
+test('ramp raises the named inks together', () => {
     assert.deepEqual(ramp('MY', [5, 10]), [[0, 5, 5, 0], [0, 10, 10, 0]]);
-    assert.equal(totalInk([100, 50, 20, 5]), 175);
 });
 
 test('every chart is that of 3.5', () => {

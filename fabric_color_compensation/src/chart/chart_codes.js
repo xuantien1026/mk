@@ -3,10 +3,9 @@
 // from their levels instead of being listed.
 'use strict';
 
-const { INKS } = require('../color/cmyk');
+const { INKS, MOST_INK, totalInk } = require('../color/cmyk');
 
 const NO_INK = Object.freeze([0, 0, 0, 0]);
-const MOST_INK = 300;   // %, all four inks together
 
 function range(from, to, step) {
     return Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
@@ -24,10 +23,6 @@ function grid(order, levels) {
 
 function ramp(inks, values) {
     return values.map(v => withInks(NO_INK, inks, v));
-}
-
-function totalInk(cmyk) {
-    return cmyk.reduce((sum, v) => sum + v, 0);
 }
 
 const RAMPS = ['C', 'M', 'Y', 'K', 'CM', 'MY', 'CY', 'CMY'];
@@ -65,4 +60,4 @@ function parseChartCode(text) {
     return match && CHART_CODES[match[1]][match[2] - 1] || null;
 }
 
-module.exports = { CHART_CODES, range, withInks, grid, ramp, totalInk, chartCode, parseChartCode };
+module.exports = { CHART_CODES, range, withInks, grid, ramp, chartCode, parseChartCode };

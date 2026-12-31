@@ -45,8 +45,8 @@ fabric_color_compensation/
     build/              the build itself
     color/              cmyk · display_rgb · lab · distance
     chart/              targets · chart_codes · palette · lookup · nearest   (+ data as JSON)
-    compensation/       linear_solve · fit · ink_limit · apply · replacements
-    sets/               color_set · set_file · store
+    compensation/       linear_solve · fit · ink_limit · compensate
+    sets/               color_set · library · set_file · store
     panel/
       state/            design_colors · palette_browser · common_colors
       views/            one function per piece of HTML: state in, string out
@@ -122,7 +122,12 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
      charts are built from their levels, not listed.
    - Same results as 3.5, checked by the fixture and, once, against its source: 3,000 colours
      and every name on the chart.
-3. **Compensation and sets.** `compensation/`, `sets/`.
+3. **Compensation and sets.** *(done)* `compensation/` and `sets/`.
+   - Same results as 3.5, checked by the fixture and, once, against its source: 20 random
+     colour sets, 10,000 colours, and backup files identical in both directions.
+   - A machine always has a set in use: the first is "Mặc định".
+   - Saved data that cannot be read is put aside before a new library starts.
+   - The build refuses built-ins that Illustrator's older browser engine lacks.
 4. **Host: scan and replace.** `uses/`, `apply/` and their commands. The riskiest phase.
 5. **Host: the rest.** Overlay, eyedropper, charts, file dialogs.
 6. **Panel.** State, views, controllers, for all three tabs, without the Drive screens.
@@ -147,4 +152,5 @@ Found while reading 3.5; to decide once the port is done:
 - "Bù màu" does not mark the file as compensated, so "Bù mọi màu" can then correct it twice.
 - The white overlay is on by default.
 - Replacing a spot colour turns it into plain CMYK.
+- Renaming and deleting colour sets (3.5 could only do it in the Drive folder).
 - Sharing between machines, and adding the panel to the `MK.zip` release.

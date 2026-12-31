@@ -6,6 +6,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 const { SHARED, HOST_FILES } = require('../host/files');
 const { requireLegacySyntax } = require('./legacy_syntax');
+const { requireOldBuiltIns } = require('./old_built_ins');
 
 const ASSETS = Object.freeze({
     'manifest.xml': 'CSXS/manifest.xml',
@@ -47,6 +48,7 @@ function bundlePanel(root, out) {
         bundle: true, format: 'iife', globalName: 'Panel', charset: 'utf8',
         target: OLDEST_PANEL_BROWSER, logLevel: 'silent'
     });
+    requireOldBuiltIns(fs.readFileSync(path.join(out, 'panel.js'), 'utf8'));
 }
 
 // Replaces the folder `out` with a fresh build and returns it.
