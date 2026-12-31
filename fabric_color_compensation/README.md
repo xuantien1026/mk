@@ -10,7 +10,7 @@ Requires Node 26.15.1 or newer (see `.node-version`).
 npm install
 npm test         # fails below 100% line/branch/function coverage
 npm run build    # writes the panel, its installer and the guide to dist/
-npm run zip      # the same, and dist/Bu-mau-vai-<version>.zip for users (Windows)
+npm run zip      # the same, and dist/bu-mau-vai-v<version>.zip for users (Windows)
 ```
 
 To try the build, close Illustrator and run `dist/CAI DAT.bat`, then open
@@ -22,11 +22,12 @@ closing the pull request deletes them. See `.github/workflows/fabric-color-compe
 A beta installs over 4.x and keeps its colour sets.
 
 **Releases:** set the version in `package.json` and `assets/manifest.xml`, then push the tag
-`fabric-v<version>`. That publishes it and updates the users' download link
-(`fabric-latest/Bu-mau-vai.zip`). `v...` tags are for `MK.zip`, a separate product.
+`bu-mau-vai-v<version>`. That publishes it and updates the users' download link
+(`bu-mau-vai-latest/bu-mau-vai.zip`). `v...` tags are for `MK.zip`, a separate product.
 
 - `src/panel/` is the panel, `src/host/` runs inside Illustrator (ExtendScript, 1999
   JavaScript). List new host files in `src/host/files.js`.
 - `installer/` has the installer and the user's guide (`HUONG DAN.txt`).
-- Version 3.5, which this replaces, is in git up to commit `980534c`, in `com.bumau.panel/`.
+- Version 3.5, which this replaces, is in the commits of pull request 14, not in `main`:
+  `git fetch origin pull/14/head`, then `git show 980534c:fabric_color_compensation/com.bumau.panel/`.
   `test/fixtures/v35.json` has its results, which the tests compare with.

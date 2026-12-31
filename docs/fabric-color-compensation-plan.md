@@ -158,7 +158,7 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
    - Not checked yet, since only a real panel can: a click with the eyedropper, the file
      dialogs, opening the charts.
 7. **Switch over.** *(done, except the check on real work)* The 3.5 source and its recorder
-   are deleted (in git up to commit `980534c`), and `npm run zip` makes the 4.0 package:
+   are deleted (still in the commits of pull request 14, up to `980534c`), and `npm run zip` makes the 4.0 package:
    panel, installer and a new `HUONG DAN.txt`.
    - 4.0 keeps its own id, so it installs beside 3.5, which stays usable.
    - **Still to do:** trying 4.0 on real designs. Put off by decision on 2026-12-31, together
@@ -186,4 +186,4 @@ Found while reading 3.5; to decide once the port is done:
   replaced, without a warning, and scanning lists it as "0-0-0-0". Illustrator gives white as
   the current fill of such text, which 3.5 takes for an Appearance colour. The fix also needs the character-by-character replacing
   checked in Illustrator: nothing has reached it there yet.
-- Sharing between machines. (The panel is released apart from `MK.zip`, with `fabric-v` tags.)
+- Sharing between machines. (The panel is released apart from `MK.zip`, with `bu-mau-vai-v` tags.)

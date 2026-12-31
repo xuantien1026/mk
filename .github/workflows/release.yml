@@ -5,7 +5,7 @@
 # The client's download link always points at the newest release:
 #   https://github.com/xuantien1026/mk/releases/latest/download/MK.zip
 # so MK is always GitHub's "Latest" release. The fabric color panel has its own releases
-# (fabric-v...), which never are: see fabric-color-compensation-release.yml.
+# (bu-mau-vai-v...), which never are: see fabric-color-compensation-release.yml.
 
 name: Release
 

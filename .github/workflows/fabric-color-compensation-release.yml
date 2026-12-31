@@ -1,8 +1,8 @@
 # Release a final version of the panel in fabric_color_compensation/. Set the version in its
 # package.json and assets/manifest.xml, then push a tag with that version:
-#   git tag fabric-v4.0.0 && git push origin fabric-v4.0.0
+#   git tag bu-mau-vai-v4.0.0 && git push origin bu-mau-vai-v4.0.0
 # The users' download link always gives the newest final version:
-#   https://github.com/xuantien1026/mk/releases/download/fabric-latest/Bu-mau-vai.zip
+#   https://github.com/xuantien1026/mk/releases/download/bu-mau-vai-latest/bu-mau-vai.zip
 #
 # Never GitHub's "Latest" release: that is MK.zip's, whose download link depends on it.
 
@@ -10,7 +10,7 @@ name: Fabric color compensation release
 
 on:
   push:
-    tags: ['fabric-v*', '!fabric-v*-*'] # betas have their own workflow
+    tags: ['bu-mau-vai-v*', '!bu-mau-vai-v*-*'] # betas have their own workflow
 
 permissions:
   contents: write # create the releases
@@ -41,7 +41,7 @@ jobs:
       - name: Check that the tag is the version in package.json
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_NAME" != "fabric-v$version" ]; then
+          if [ "$GITHUB_REF_NAME" != "bu-mau-vai-v$version" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, but package.json has version $version."
             exit 1
           fi
@@ -57,20 +57,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=$(gh release list --limit 1000 --json tagName -q '[.[].tagName | select(test("^fabric-v[0-9.]+$"))] | first // ""')
-          gh release create "$GITHUB_REF_NAME" "dist/Bu-mau-vai-$VERSION.zip" --verify-tag --latest=false \
+          previous=$(gh release list --limit 1000 --json tagName -q '[.[].tagName | select(test("^bu-mau-vai-v[0-9.]+$"))] | first // ""')
+          gh release create "$GITHUB_REF_NAME" "dist/bu-mau-vai-v$VERSION.zip" --verify-tag --latest=false \
             --title "Bù màu vải $VERSION" --generate-notes ${previous:+--notes-start-tag "$previous"}
 
       - name: Update the download link
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "dist/Bu-mau-vai-$VERSION.zip" dist/Bu-mau-vai.zip
+          cp "dist/bu-mau-vai-v$VERSION.zip" dist/bu-mau-vai.zip
           notes="Bản $VERSION. Link tải này luôn là bản mới nhất: https://github.com/$GH_REPO/releases/tag/$GITHUB_REF_NAME"
-          gh release view fabric-latest > /dev/null 2>&1 \
-            || gh release create fabric-latest --latest=false --title "Bù màu vải (bản mới nhất)" --notes "$notes"
-          gh release upload fabric-latest dist/Bu-mau-vai.zip --clobber
-          gh release edit fabric-latest --notes "$notes"
+          gh release view bu-mau-vai-latest > /dev/null 2>&1 \
+            || gh release create bu-mau-vai-latest --latest=false --title "Bù màu vải (bản mới nhất)" --notes "$notes"
+          gh release upload bu-mau-vai-latest dist/bu-mau-vai.zip --clobber
+          gh release edit bu-mau-vai-latest --notes "$notes"
 
       - name: Check that MK.zip's download link still works
         env:
