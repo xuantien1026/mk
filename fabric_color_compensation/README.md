@@ -21,9 +21,10 @@ pre-release (`4.0.0-beta.<PR>.<number>`), linked in a comment on the pull reques
 closing the pull request deletes them. See `.github/workflows/fabric-color-compensation-beta.yml`.
 A beta installs over 4.x and keeps its colour sets.
 
-**Releases:** set the version in `package.json` and `assets/manifest.xml`, then push the tag
-`bu-mau-vai-v<version>`. That publishes it and updates the users' download link
-(`bu-mau-vai-latest/bu-mau-vai.zip`). `v...` tags are for `MK.zip`, a separate product.
+**Releases:** change the version in `package.json` and `assets/manifest.xml` in a pull request.
+Merging it publishes that version as `bu-mau-vai-v<version>` and updates the users' download
+link (`bu-mau-vai-latest/bu-mau-vai.zip`). Merging without a new version publishes nothing.
+`v...` tags are for `MK.zip`, a separate product.
 
 - `src/panel/` is the panel, `src/host/` runs inside Illustrator (ExtendScript, 1999
   JavaScript). List new host files in `src/host/files.js`.
