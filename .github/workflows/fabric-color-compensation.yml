@@ -37,4 +37,21 @@ jobs:
 
       - run: npm ci
 
-      - run: npm test
+      - name: npm test
+        id: test
+        shell: bash # with pipefail, so tee does not hide a failure
+        run: npm test | tee "$RUNNER_TEMP/test.log"
+
+      # Also when the tests fail: that is when the table says which lines were missed.
+      - name: Show the coverage on the summary page
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          {
+            echo '### Test coverage'
+            echo '```'
+            grep -E '^ℹ (tests|pass|fail) ' "$RUNNER_TEMP/test.log" | sed 's/^ℹ //'
+            echo
+            sed -n '/start of coverage report/,/end of coverage report/{/coverage report/d; s/^ℹ //; p}' "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
