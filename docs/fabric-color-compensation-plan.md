@@ -117,7 +117,11 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
    - Host files are loaded one by one from `src/host/files.js`; `lib/json.jsx` is shared.
    - The new panel has its own id (`com.bumau4.panel`), so it installs beside 3.5.
    - Checked in Illustrator 27.1.1: the built host files load and answer in Vietnamese.
-2. **Colour and chart.** `color/`, `chart/`; the palette becomes readable JSON.
+2. **Colour and chart.** *(done)* `color/` and `chart/`.
+   - The palette, the targets and the CMYK-to-RGB table are indented JSON; the six numbered
+     charts are built from their levels, not listed.
+   - Same results as 3.5, checked by the fixture and, once, against its source: 3,000 colours
+     and every name on the chart.
 3. **Compensation and sets.** `compensation/`, `sets/`.
 4. **Host: scan and replace.** `uses/`, `apply/` and their commands. The riskiest phase.
 5. **Host: the rest.** Overlay, eyedropper, charts, file dialogs.

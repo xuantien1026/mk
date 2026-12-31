@@ -27,6 +27,7 @@ function loadV35() {
     for (const name of ['core.js', 'data.js', 'pantone.js']) vm.runInContext(read(name), context);
     const panel = read('panel.js');
     const head = between(panel, '(() => {', 'let want = -1');
+    const search = between(panel, 'hits = find(s);', 'h = hits.length');
     const writer = between(panel, 'const text = () =>', 'const go = ');
     return vm.runInContext(`${head}
         const backup = (name, P) => {
@@ -35,8 +36,10 @@ function loadV35() {
             ${writer}
             return text();
         };
+        const cells = L => L.map(x => [x.o.id, x.n, x.b, x.p]);
+        const searchCells = s => { const k = plain(s); let hits; ${search} return cells(hits); };
         return { TARGETS, CODE, PAL, PAL_F, PAL_B, cmykRgb, lab, near, nearCode, parseCode, fitTable, bmFix, bmRead,
-            diff, backup, codeOf, codeMsg, find: s => find(s).map(x => [x.o.id, x.n, x.b, x.p]) };
+            diff, backup, codeOf, codeMsg, searchCells, find: s => cells(find(s)) };
     })()`, context);
 }
 
@@ -57,7 +60,7 @@ function matchedPairs(v35, count) {
 }
 
 const EDGE_COLORS = [[0, 0, 0, 0], [0, 0, 0, 100], [100, 100, 100, 100], [100, 100, 0, 0], [0.4, 0, 0, 0], [99.5, 0, 0, 0.5], [90, 90, 90, 60]];
-const SEARCHES = ['P0001', 'p 36', 'P9999', 'DDTR3', 'ddtr3', 'Đỏ', 'do', 'Đỏ đô', 'CHS4', '07', 'D0056', 'A1', 'F103', 'F104', '90-60-0-0', '90 60 0 0', '101-0-0-0', '', 'xyz'];
+const SEARCHES = ['P0001', 'p 36', 'P9999', 'DDTR3', 'ddtr3', 'Đỏ', 'do', 'Đỏ đô', 'CHS4', '07', 'D0056', 'A1', 'F103', 'F104', '90-60-0-0', '90 60 0 0', '101-0-0-0', 'xyz', 'hong sen hs', 'DDT'];
 
 function recordFit(v35, count, colors) {
     const pairs = matchedPairs(v35, count), table = v35.fitTable(pairs);
@@ -92,7 +95,7 @@ function record(v35) {
         nearest: colors.map(c => v35.near(c, 16).map(o => o.id)),
         nearestCode: v35.TARGETS.map(t => [v35.nearCode(t, 'ABC'), v35.nearCode(t, 'DEF')]),
         differences: colors.slice(1).map((c, i) => v35.diff(colors[i], c)),
-        searches: SEARCHES.map(s => ({ search: s, code: v35.parseCode(s), found: v35.find(s), color: v35.codeOf(s), message: v35.codeMsg(s) })),
+        searches: SEARCHES.map(s => ({ search: s, code: v35.parseCode(s), found: v35.find(s), listed: v35.searchCells(s), color: v35.codeOf(s), message: v35.codeMsg(s) })),
         fits: [1, 12, 24, 48].map(n => recordFit(v35, n, colors)),
         backup: recordBackup(v35)
     };
