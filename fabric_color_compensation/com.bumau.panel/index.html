@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bù màu vải</title><style>
+/* Nền xám trung tính để so màu không bị lệch cảm giác */
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#c9c9c9;color:#111;font:14px/1.45 "Segoe UI",Arial,sans-serif}
+main{padding:12px}p{margin:0 0 8px}h2{font-size:17px;margin:0 0 2px}h3{font-size:14px;margin:18px 0 6px}
+button,input,select{font:inherit;min-height:34px;border:1px solid #333;border-radius:3px;padding:5px 10px;background:#f0f0f0;color:#111;margin:0 4px 6px 0}
+button{cursor:pointer}button:hover{background:#fff}button.go{background:#111;color:#fff}button:disabled{opacity:.4;cursor:default}
+:focus{outline:2px solid #fff;box-shadow:0 0 0 4px #111}label{font-weight:600}
+nav{display:flex;position:sticky;top:0;background:#c9c9c9;border-bottom:1px solid #333;z-index:1}nav button{flex:1;margin:0;border:0;border-radius:0;background:none;padding:10px}nav button[aria-selected=true]{background:#111;color:#fff}
+#big{display:flex;height:150px;margin:8px 0}#big i{flex:1}
+#code{width:100%;font-size:19px;text-transform:uppercase;margin-top:3px}#msg{min-height:40px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));grid-gap:4px}
+#list button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;margin:0;padding:0;border:2px solid transparent;background:none;text-align:left;font-size:12px;line-height:1.25}#list button[aria-current=true]{border-color:#111;background:#eee}
+#list i{height:32px;flex:none}#list span{padding:2px 3px}
+.w{width:100%}.st{background:#e4e4e4;padding:8px;min-height:36px;overflow-wrap:anywhere}.row{display:grid;grid-template-columns:52px minmax(0,1fr);grid-gap:2px 8px;border-top:1px solid #888;padding:7px 0}.row .sw{display:flex}.row .sw i{flex:1}.row b{margin-right:8px}.row small{font-size:12px}
+.cm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 36px;grid-gap:4px;margin-top:3px}.cm label{position:relative;font-weight:600;font-size:11px}.cm label span{position:absolute;left:5px;top:9px;color:#555;pointer-events:none}.cm input{width:100%;margin:0;padding:4px 4px 4px 17px}.cm button{margin:0;padding:0;display:flex;align-items:center;justify-content:center}.cm button.on{background:#111;color:#fff}.cm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.row.bad input{border:2px solid #b00000;padding-left:16px}.lk{min-height:0;border:0;background:none;padding:0;margin:0;text-decoration:underline;font-size:12px}
+#im{border-top:1px solid #888;padding:7px 0}#act{position:sticky;bottom:0;background:#c9c9c9;border-top:1px solid #333;padding-top:8px}
+#q{margin-bottom:8px}#chips{display:flex;flex-wrap:wrap;margin:0 -4px 6px 0}#chips button{min-height:30px;padding:3px 8px 3px 4px;margin:0 4px 4px 0;font-size:13px;display:flex;align-items:center}#chips i{width:18px;height:18px;margin-right:5px}#chips button[aria-pressed=true]{background:#111;color:#fff}
+.pg{display:grid;grid-template-columns:repeat(16,minmax(0,1fr))}.pg.m{grid-template-columns:repeat(12,minmax(0,1fr))}.pg.n{grid-template-columns:repeat(8,minmax(0,1fr))}.pg button{margin:0;padding:0;border:0;border-radius:0;min-height:0;height:26px}.pg.m button{height:30px}.pg.n button{height:34px}.pg button:hover,.pg button.on{position:relative;outline:2px solid #fff;box-shadow:0 0 0 4px #111;z-index:1}.pg+.pg{margin-top:4px}#grid h3{margin:10px 0 4px}
+.fd{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-gap:4px}.fd button{display:block;margin:0;padding:0;text-align:left;font-size:12px;line-height:1.3;background:#eee}.fd i{display:block;height:34px}.fd span{display:block;padding:3px 5px}
+#want{display:grid;grid-template-columns:52px 1fr;grid-gap:8px;margin-bottom:8px}#want i{height:40px}#det{position:sticky;bottom:0;background:#c9c9c9;border-top:1px solid #333;padding:8px 0;z-index:2}#det .dv{display:flex;height:52px;margin-bottom:6px}#det .dv i{flex:1}#dn{margin:0 0 6px;font-size:13px;overflow-wrap:anywhere}#use{margin:8px 0 0}
+#bar{min-height:0;padding:6px 8px;font-size:13px}.ac{font-size:12px;margin-top:2px}.cm input[readonly]{background:#cfcfcf}#all{max-height:420px;overflow:auto;border-bottom:1px solid #888}.row>div{min-width:0}
+.big{width:100%;min-height:44px;font-weight:600}
+</style></head><body>
+<nav role="tablist"><button role="tab" id="t3">Màu thiết kế</button><button role="tab" id="t1">Bảng mẫu</button><button role="tab" id="t2">Bộ màu</button></nav>
+<main id="p3">
+<p id="bar" class="st"></p>
+<button id="scan" class="go big">Quét màu vùng đang chọn</button>
+<p id="amsg2" class="st" hidden></p>
+<p id="smsg">Trong Illustrator, dùng Selection (phím V) quét chọn thiết kế, rồi bấm nút trên.</p>
+<div id="rows"></div>
+<div id="im" hidden><label style="font-weight:400"><input type="checkbox" id="ov" style="min-height:0"><span id="ovn"></span></label> <label for="op" style="font-weight:400">Opacity</label> <input id="op" inputmode="numeric" style="width:56px"> %</div>
+<div id="act" hidden><p id="sum"></p><button type="button" id="clr" class="lk" style="margin-bottom:8px">Để trống hết các ô</button>
+<button type="button" id="sv" class="big">Lưu màu</button>
+<label style="font-weight:400;display:block;margin:4px 0 8px"><input type="checkbox" id="svb" style="min-height:0"> Lưu màu khi bù màu</label><button id="rf" class="go big">Bù màu cả file</button><button id="rs" class="big">Chỉ bù vùng đang chọn</button></div>
+</main>
+<main id="p1" hidden>
+<div id="want" hidden><i></i><div><b></b><br><button type="button" class="lk" id="wx">Thôi, quay lại</button></div></div>
+<input id="q" class="w" autocomplete="off" spellcheck="false" placeholder="Tìm mã, ví dụ DDTR3 hoặc P0036" aria-label="Tìm mã màu">
+<div id="chips"></div><div id="grid"></div>
+<button type="button" id="pchart" class="big" style="margin-top:12px">Mở bảng 14 trang để in</button><p id="pmsg"></p>
+<div id="det" hidden><div class="dv"><i></i><i></i></div><p id="dn"></p><div class="pg" id="dk"></div><button type="button" id="use" class="go big">Dùng màu này</button></div>
+</main>
+<main id="p2" hidden>
+<h3 style="margin-top:0">Đồng bộ với mọi người</h3>
+<div id="gd"><p>App không đăng nhập Google. App nối qua <b>thư mục Google Drive trên máy tính</b>:</p>
+<ol style="margin:0 0 8px;padding-left:20px"><li>Cài Google Drive cho máy tính rồi đăng nhập Gmail. Máy sẽ có thêm một ổ tên Google Drive.</li><li>Trong ổ đó, vào My Drive (Drive của tôi), tạo hoặc mở thư mục chung đã chia sẻ.</li><li>Nhập tên bên dưới, bấm Chọn thư mục chung và chọn đúng thư mục đó.</li></ol>
+<button type="button" id="gdl">Tải Google Drive</button></div>
+<label for="me">Tên của bạn</label><input id="me" class="w" maxlength="40" autocomplete="off" placeholder="Ví dụ: Lan">
+<button type="button" id="dirb"></button><button type="button" id="dirx">Ngắt kết nối</button><p id="dirn" style="overflow-wrap:anywhere;font-size:12px"></p>
+<div id="setr"><label for="sets">Bộ màu</label><select id="sets" class="w"></select>
+<form id="mk" style="display:flex"><input id="mkn" autocomplete="off" maxlength="60" aria-label="Tên bộ màu mới" placeholder="Bộ mới, ví dụ: Thun lạnh, máy 1, 200 độ" style="flex:1;min-width:0"><button style="margin-right:0">Tạo bộ mới</button></form></div>
+<p id="smg" class="st"></p>
+<p id="brr" hidden><button type="button" id="br"></button><button type="button" id="brx" class="lk">Bỏ các màu đó</button></p>
+<h3 id="cnt"></h3><input id="fnd" class="w" autocomplete="off" placeholder="Tìm theo số màu, tên người, hoặc: khóa" aria-label="Tìm trong bộ màu"><div id="all"></div>
+<h3>Bù mọi màu trong file</h3><p id="mode"></p><button id="run" class="go big">Bù mọi màu theo bảng mẫu</button><p id="rmsg" class="st">Màu đổi ngay trên file đang mở. App không lưu, không xuất file. Ctrl+Z để về màu gốc.</p>
+<h3>So màu chung</h3>
+<p>So 24 hoặc 48 màu chung để bù mọi màu, kể cả thiết kế nhiều màu.</p>
+<div style="display:flex;justify-content:space-between;align-items:center"><span id="prog"></span><select id="set" aria-label="Số màu cần so"><option value="24">24 màu</option><option value="48">48 màu</option></select></div>
+<div id="big"><i id="bt"></i><i id="bq"></i></div>
+<form id="ask"><h2 id="nm"></h2><p id="val"></p><label for="code">Mã ô vải giống nhất</label><input id="code" autocomplete="off" spellcheck="false" placeholder="DDTR3, P0036 hoặc 90-60-0-0"><p id="msg"></p>
+<button class="go">Lưu, màu sau</button><button type="button" id="same">Ô gốc đã giống</button><button type="button" id="prev">Trước</button><button type="button" id="next">Bỏ qua</button><button type="button" id="del">Xóa mã</button></form>
+<h3>Màu mẫu</h3><p id="amsg"></p><button type="button" id="chart">Mở bảng 48 màu trong Illustrator</button><div id="list"></div>
+<h3>Lưu dự phòng</h3><button id="save">Lưu bộ màu ra file</button><button id="load">Đưa file màu vào bộ này</button><p id="fmsg"></p>
+</main>
+<footer style="padding:0 12px 12px;font-size:12px">Bản 3.5 <button id="reload" style="min-height:26px;padding:2px 8px;font-size:12px;margin-left:6px">Tải lại app</button></footer>
+<script src="core.js"></script><script src="data.js"></script><script src="pantone.js"></script><script src="sync.js"></script><script src="panel.js"></script></body></html>
