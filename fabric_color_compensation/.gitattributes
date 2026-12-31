@@ -1,0 +1,2 @@
+# One chart is all text characters, so git would change its line ends and damage it.
+*.pdf binary
