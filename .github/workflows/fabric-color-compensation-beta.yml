@@ -1,0 +1,91 @@
+# Beta versions of the panel in fabric_color_compensation/, for testing a pull request.
+# While a pull request has the label "beta", adding the label and every push publish one as a
+# GitHub pre-release, linked in a comment. Closing the pull request deletes its betas.
+#
+# Always pre-releases, with tags that do not start with "v": the client's download link points
+# at the latest full release, and a "v" tag starts release.yml.
+
+name: Fabric color compensation beta
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened, closed]
+
+permissions:
+  contents: write # create and delete the releases
+  pull-requests: write # comment the link
+
+env:
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.number }}
+
+jobs:
+  publish:
+    # Not for pull requests from forks, which may not publish.
+    if: >-
+      github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && (github.event.action == 'labeled' && github.event.label.name == 'beta'
+      || github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'beta'))
+    concurrency: beta-${{ github.event.number }} # one at a time, so numbers are not used twice
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: fabric_color_compensation
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: fabric_color_compensation/.node-version
+          cache: npm
+          cache-dependency-path: fabric_color_compensation/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Choose the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$(node -p "require('./package.json').version")-beta.$PR"
+          last=$(gh release list --limit 1000 --json tagName -q "[.[].tagName | select(startswith(\"fabric-v$base.\")) | split(\".\") | last | tonumber] | max // 0")
+          echo "PANEL_VERSION=$base.$((last + 1))" >> "$GITHUB_ENV"
+
+      - run: npm run zip
+
+      - name: Publish the beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          tag="fabric-v$PANEL_VERSION" file="Bu-mau-vai-$PANEL_VERSION.zip"
+          gh release create "$tag" "dist/$file" --prerelease --target "$COMMIT" \
+            --title "Bù màu vải $PANEL_VERSION" --notes "Beta of #$PR: $TITLE"
+          link="https://github.com/$GH_REPO/releases/download/$tag/$file"
+          gh pr comment "$PR" --edit-last --create-if-none --body "**Beta $PANEL_VERSION** of the fabric color panel: [$file]($link)
+
+          Built from $COMMIT. Unzip it, close Illustrator, run \`CAI DAT.bat\`. It replaces the installed 4.x and keeps its color sets."
+          echo "[$file]($link)" >> "$GITHUB_STEP_SUMMARY"
+
+  delete:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    concurrency: beta-${{ github.event.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Delete the betas of this pull request
+        run: |
+          tags=$(gh release list --limit 1000 --json tagName,isPrerelease -q ".[] | select(.isPrerelease) | .tagName | select(test(\"^fabric-v[0-9.]+-beta\\\\.$PR\\\\.[0-9]+\$\"))")
+          [ -n "$tags" ] || exit 0
+          for tag in $tags; do gh release delete "$tag" --yes --cleanup-tag; done
+          gh pr comment "$PR" --edit-last --body "The beta versions of this pull request are deleted, now that it is closed."

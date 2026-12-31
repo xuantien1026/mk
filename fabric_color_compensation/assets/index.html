@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <title>Bù màu vải</title>
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body>
+    <nav id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="design" aria-controls="design">Màu thiết kế</button>
+      <button type="button" role="tab" data-tab="palette" aria-controls="palette">Bảng mẫu</button>
+      <button type="button" role="tab" data-tab="sets" aria-controls="sets-tab">Bộ màu</button>
+    </nav>
+
+    <main id="design">
+      <p id="set-bar" class="note small"></p>
+      <button type="button" id="scan" class="main wide">Quét màu vùng đang chọn</button>
+      <p data-notice="design" class="note" role="status"></p>
+      <p data-notice="scan" role="status">Đang kết nối Illustrator…</p>
+      <div id="rows"></div>
+      <div id="overlay-options" hidden>
+        <label class="option"><input type="checkbox" id="overlay"> <span id="overlay-label"></span></label>
+        <label class="option">Opacity <input id="opacity" inputmode="numeric"> %</label>
+      </div>
+      <div id="design-controls" class="controls" hidden>
+        <p id="summary"></p>
+        <button type="button" id="clear" class="link">Để trống hết các ô</button>
+        <button type="button" id="save" class="wide">Lưu màu</button>
+        <label class="option"><input type="checkbox" id="save-on-replace"> Lưu màu khi bù màu</label>
+        <button type="button" id="replace-file" class="main wide">Bù màu cả file</button>
+        <button type="button" id="replace-selection" class="wide">Chỉ bù vùng đang chọn</button>
+      </div>
+    </main>
+
+    <main id="palette" hidden>
+      <div id="wanted" hidden></div>
+      <input id="search" class="full" autocomplete="off" spellcheck="false" placeholder="Tìm mã, ví dụ DDTR3 hoặc P0036" aria-label="Tìm mã màu">
+      <div id="families"></div>
+      <div id="grid"></div>
+      <button type="button" id="open-pantone" class="wide">Mở bảng 14 trang để in</button>
+      <p data-notice="palette" role="status"></p>
+      <div id="selected" class="controls" hidden>
+        <div id="selected-color"></div>
+        <button type="button" id="use" class="main wide">Dùng màu này</button>
+      </div>
+    </main>
+
+    <main id="sets-tab" hidden>
+      <label for="sets">Bộ màu đang dùng</label>
+      <select id="sets" class="full"></select>
+      <button type="button" id="delete-set">Xóa bộ này</button>
+      <form id="new-set">
+        <label for="set-name">Tên bộ mới, hoặc tên mới cho bộ đang dùng</label>
+        <input id="set-name" class="full" autocomplete="off" maxlength="60" placeholder="Ví dụ: Thun lạnh, máy 1, 200 độ">
+        <button>Tạo bộ mới</button>
+        <button type="button" id="rename-set">Đổi tên bộ đang dùng</button>
+      </form>
+      <p data-notice="sets" class="note" role="status"></p>
+
+      <h3 id="count"></h3>
+      <input id="filter" class="full" autocomplete="off" placeholder="Tìm theo số màu, hoặc: khóa" aria-label="Tìm trong bộ màu">
+      <div id="colors"></div>
+
+      <h3>Bù mọi màu trong file</h3>
+      <p id="readiness"></p>
+      <button type="button" id="compensate" class="main wide">Bù mọi màu theo bảng mẫu</button>
+      <p>Màu đổi ngay trên file đang mở. App không lưu, không xuất file. Ctrl+Z để về màu gốc.</p>
+      <p data-notice="whole" class="note" role="status"></p>
+
+      <h3>So màu chung</h3>
+      <p>So 24 hoặc 48 màu chung để bù mọi màu, kể cả thiết kế nhiều màu.</p>
+      <div class="between">
+        <span id="progress"></span>
+        <select id="target-count" aria-label="Số màu cần so">
+          <option value="24">24 màu</option>
+          <option value="48">48 màu</option>
+        </select>
+      </div>
+      <div id="target-colors"></div>
+      <form id="match">
+        <h2 id="target-name"></h2>
+        <p id="target-about"></p>
+        <label for="code">Mã ô vải giống nhất</label>
+        <input id="code" class="full" autocomplete="off" spellcheck="false" placeholder="DDTR3, P0036 hoặc 90-60-0-0">
+        <p id="code-message"></p>
+        <p data-notice="common" class="note" role="status"></p>
+        <button class="main">Lưu, màu sau</button>
+        <button type="button" id="same">Ô gốc đã giống</button>
+        <button type="button" id="previous">Trước</button>
+        <button type="button" id="next">Bỏ qua</button>
+        <button type="button" id="remove-match">Xóa mã</button>
+      </form>
+
+      <h3>Màu mẫu</h3>
+      <button type="button" id="open-common">Mở bảng 48 màu trong Illustrator</button>
+      <p data-notice="chart" role="status"></p>
+      <div id="targets"></div>
+
+      <h3>Lưu dự phòng</h3>
+      <p id="folder"></p>
+      <button type="button" id="save-backup">Lưu bộ màu ra file</button>
+      <button type="button" id="open-backup">Đưa file màu vào bộ này</button>
+      <p data-notice="backup" role="status"></p>
+    </main>
+
+    <footer>
+      <span>Bản {{version}}. <span id="version"></span></span>
+      <button type="button" id="reload">Tải lại app</button>
+    </footer>
+
+    <script src="panel.js"></script>
+    <script>
+      Panel.start(document, Panel.browserPlatform(window));
+    </script>
+  </body>
+</html>

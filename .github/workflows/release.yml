@@ -4,6 +4,8 @@
 #   git tag v1.0.0 && git push origin v1.0.0
 # The client's download link always points at the newest release:
 #   https://github.com/xuantien1026/mk/releases/latest/download/MK.zip
+# so MK is always GitHub's "Latest" release. The fabric color panel has its own releases
+# (fabric-v...), which never are: see fabric-color-compensation-release.yml.
 
 name: Release
 
@@ -50,4 +52,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" MK.zip --generate-notes
+        # The notes start from MK's previous version, not from a release of the fabric panel.
+        run: |
+          previous=$(gh release list --limit 1000 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))] | first // ""')
+          gh release create "$GITHUB_REF_NAME" MK.zip --latest --generate-notes ${previous:+--notes-start-tag "$previous"}

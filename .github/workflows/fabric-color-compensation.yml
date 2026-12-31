@@ -1,0 +1,57 @@
+# Runs the tests of fabric_color_compensation/ on every push that changes it, on any branch.
+# They fail below 100% coverage, and one of them builds the whole panel.
+
+name: Fabric color compensation
+
+on:
+  push:
+    branches: ['**'] # not tags
+    paths:
+      - fabric_color_compensation/**
+      - lib/json.jsx # shared: goes into the panel
+      - .github/workflows/fabric-color-compensation.yml
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest # where the panel is built and used
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: fabric_color_compensation
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: fabric_color_compensation/.node-version
+          cache: npm
+          cache-dependency-path: fabric_color_compensation/package-lock.json
+
+      - run: npm ci
+
+      - name: npm test
+        id: test
+        shell: bash # with pipefail, so tee does not hide a failure
+        run: npm test | tee "$RUNNER_TEMP/test.log"
+
+      # Also when the tests fail: that is when the table says which lines were missed.
+      - name: Show the coverage on the summary page
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          {
+            echo '### Test coverage'
+            echo '```'
+            grep -E '^ℹ (tests|pass|fail) ' "$RUNNER_TEMP/test.log" | sed 's/^ℹ //'
+            echo
+            sed -n '/start of coverage report/,/end of coverage report/{/coverage report/d; s/^ℹ //; p}' "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
