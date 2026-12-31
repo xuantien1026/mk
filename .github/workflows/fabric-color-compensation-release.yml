@@ -6,7 +6,7 @@
 #
 # Never GitHub's "Latest" release: that is MK.zip's, whose download link depends on it.
 
-name: Fabric color compensation release
+name: "bu-mau-vai: release"
 
 on:
   push:

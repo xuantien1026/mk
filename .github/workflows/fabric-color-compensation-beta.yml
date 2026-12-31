@@ -5,7 +5,7 @@
 # Always pre-releases, with tags that do not start with "v": the client's download link points
 # at the latest full release, and a "v" tag starts release.yml.
 
-name: Fabric color compensation beta
+name: "bu-mau-vai: beta"
 
 on:
   pull_request:
