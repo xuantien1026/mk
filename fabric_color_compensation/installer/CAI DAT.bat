@@ -28,6 +28,6 @@ if errorlevel 1 (
 )
 for %%V in (10 11 12) do reg add "HKCU\Software\Adobe\CSXS.%%V" /v PlayerDebugMode /t REG_SZ /d 1 /f >nul
 echo.
-echo Da cai xong, ban 4.0. Ban 3.5 (neu co) van con nguyen. Hay mo Illustrator (2021 tro len).
+echo Da cai xong, ban {{version}}. Ban 3.5 (neu co) van con nguyen. Hay mo Illustrator (2021 tro len).
 echo Mo app tai: Window - Extensions - Bu mau vai 4
 pause

@@ -1,4 +1,5 @@
-// Builds the installable panel folder from src/ and assets/.
+// Builds the installable panel folder from src/ and assets/, and what goes beside it.
+// "{{version}}" in the texts users see becomes the version being built.
 'use strict';
 
 const fs = require('node:fs');
@@ -40,8 +41,16 @@ function copyHost(root, out) {
     for (const name of HOST_FILES) writeFile(path.join(out, 'host', name), hostCode(hostSource(root, name)));
 }
 
-function copyAssets(root, out) {
-    for (const [from, to] of Object.entries(ASSETS)) writeFile(path.join(out, to), fs.readFileSync(path.join(root, 'assets', from)));
+function withVersion(text, version) {
+    return text.replace(/\{\{version\}\}/g, version);
+}
+
+function readAsset(file, version) {
+    return file.endsWith('.html') ? withVersion(fs.readFileSync(file, 'utf8'), version) : fs.readFileSync(file);
+}
+
+function copyAssets(root, out, version) {
+    for (const [from, to] of Object.entries(ASSETS)) writeFile(path.join(out, to), readAsset(path.join(root, 'assets', from), version));
 }
 
 // One script that defines the global `Panel`, which index.html starts.
@@ -60,14 +69,17 @@ function withWindowsLines(text) {
     return text.replace(/\r?\n/g, '\r\n');
 }
 
-function copyInstaller(root, out) {
-    for (const name of INSTALLER) writeFile(path.join(out, name), withWindowsLines(fs.readFileSync(path.join(root, 'installer', name), 'utf8')));
+function copyInstaller(root, out, version) {
+    for (const name of INSTALLER) {
+        const text = fs.readFileSync(path.join(root, 'installer', name), 'utf8');
+        writeFile(path.join(out, name), withWindowsLines(withVersion(text, version)));
+    }
 }
 
 // Replaces the folder `out` with a fresh build and returns it.
-function build(root, out) {
+function build(root, out, version) {
     fs.rmSync(out, { recursive: true, force: true });
-    copyAssets(root, out);
+    copyAssets(root, out, version);
     copyHost(root, out);
     bundlePanel(root, out);
     return out;

@@ -1,4 +1,4 @@
-﻿BÙ MÀU VẢI - APP CHO ILLUSTRATOR (WINDOWS) - BẢN 4.0
+﻿BÙ MÀU VẢI - APP CHO ILLUSTRATOR (WINDOWS) - BẢN {{version}}
 =====================================================
 
 A. CÀI ĐẶT

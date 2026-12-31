@@ -1,5 +1,6 @@
 {
   "name": "mk-fabric-color-compensation",
+  "version": "4.0.0",
   "private": true,
   "description": "Illustrator panel that compensates design colours for the fabric they print on.",
   "type": "commonjs",
@@ -8,7 +9,7 @@
   },
   "scripts": {
     "build": "node bin/build.js",
-    "zip": "npm run build && powershell -NoProfile -Command \"Set-Location dist; Compress-Archive -Force -DestinationPath 'Bu mau vai 4.0.zip' -Path com.bumau4.panel, '*.bat', 'HUONG DAN.txt'\"",
+    "zip": "npm run build && node bin/zip.js",
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-include=src/**/*.jsx --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/**/*.test.js\""
   },
   "devDependencies": {

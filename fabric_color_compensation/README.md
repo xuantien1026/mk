@@ -10,11 +10,16 @@ Requires Node 26.15.1 or newer (see `.node-version`).
 npm install
 npm test         # fails below 100% line/branch/function coverage
 npm run build    # writes the panel, its installer and the guide to dist/
-npm run zip      # the same, and dist/Bu mau vai 4.0.zip for users (Windows)
+npm run zip      # the same, and dist/Bu-mau-vai-<version>.zip for users (Windows)
 ```
 
 To try the build, close Illustrator and run `dist/CAI DAT.bat`, then open
 Window > Extensions > Bu mau vai 4.
+
+**Beta versions:** add the label `beta` to a pull request. Each push to it then publishes a
+pre-release (`4.0.0-beta.<PR>.<number>`), linked in a comment on the pull request, and
+closing the pull request deletes them. See `.github/workflows/fabric-color-compensation-beta.yml`.
+A beta installs over 4.x and keeps its colour sets.
 
 - `src/panel/` is the panel, `src/host/` runs inside Illustrator (ExtendScript, 1999
   JavaScript). List new host files in `src/host/files.js`.

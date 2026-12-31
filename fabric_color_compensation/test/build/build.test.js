@@ -45,21 +45,24 @@ test('the panel script defines Panel.start', t => {
     assert.equal(vm.runInContext('typeof Panel.start', context), 'function');
 });
 
-test('copyInstaller: Windows line ends, and the guide keeps its byte order mark', t => {
-    const out = tempDir(t);
-    copyInstaller(ROOT, out);
+test('copyInstaller: the version, Windows line ends, and the guide keeps its byte order mark', t => {
+    const out = tempDir(t), read = name => fs.readFileSync(path.join(out, name), 'utf8');
+    copyInstaller(ROOT, out, '9.8.7-beta.1');
     assert.deepEqual(fs.readdirSync(out).sort(), ['CAI DAT.bat', 'GO CAI DAT.bat', 'HUONG DAN.txt']);
-    for (const name of fs.readdirSync(out)) assert.doesNotMatch(fs.readFileSync(path.join(out, name), 'utf8'), /[^\r]\n/, name);
-    assert.ok(fs.readFileSync(path.join(out, 'HUONG DAN.txt'), 'utf8').startsWith('\uFEFFBÙ MÀU VẢI'));
+    for (const name of fs.readdirSync(out)) assert.doesNotMatch(read(name), /[^\r]\n|\{\{/, name);
+    assert.ok(read('CAI DAT.bat').includes('ban 9.8.7-beta.1.'));
+    assert.match(read('HUONG DAN.txt'), /^\uFEFFBÙ MÀU VẢI.* BẢN 9\.8\.7-beta\.1\r\n/);
 });
 
-test('the installer, the manifest, the panel and the guide are of one version', () => {
-    const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), 'utf8');
-    const manifest = read('assets', 'manifest.xml'), [, version] = manifest.match(/ExtensionBundleVersion="(\d+\.\d+)\.\d+"/);
+test('the panel says its version', t => {
+    const out = path.join(tempDir(t), 'panel');
+    build(ROOT, out, '9.8.7-beta.1');
+    assert.ok(fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('Bản 9.8.7-beta.1.'));
+});
+
+test('the installer and the manifest agree on the panel’s id, and the manifest has the package’s version', () => {
+    const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), 'utf8'), manifest = read('assets', 'manifest.xml');
+    assert.ok(manifest.includes(`ExtensionBundleVersion="${JSON.parse(read('package.json')).version}"`));
     const [, id] = manifest.match(/<Extension Id="([\w.]+)"/);
-    assert.ok(read('installer', 'CAI DAT.bat').includes(`ban ${version}.`));
-    assert.ok(read('installer', 'HUONG DAN.txt').includes(`BẢN ${version}`));
-    assert.ok(read('assets', 'index.html').includes(`Bản ${version}.`));
-    assert.ok(read('package.json').includes(`Bu mau vai ${version}.zip`));
     for (const name of ['CAI DAT.bat', 'GO CAI DAT.bat']) assert.ok(read('installer', name).includes(`extensions\\${id}"`));
 });
