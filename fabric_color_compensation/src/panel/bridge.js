@@ -38,6 +38,7 @@ async function loadHost(cep, files) {
 }
 
 async function callHost(cep, command, ...args) {
+    if (!cep) throw new Error(NOT_IN_ILLUSTRATOR);
     return parseReply(await evalScript(cep, commandScript(command, args)));
 }
 

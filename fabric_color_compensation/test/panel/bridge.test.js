@@ -32,3 +32,7 @@ test('callHost runs a command and returns its value', async () => {
     assert.equal((await callHost(makeFakeCep({ version: '29.1' }), 'hostInfo')).version, '29.1');
     await assert.rejects(callHost(makeFakeCep(), 'noSuchCommand'), { message: HOST_FAILED });
 });
+
+test('callHost outside Illustrator', async () => {
+    await assert.rejects(callHost(undefined, 'hostInfo'), { message: NOT_IN_ILLUSTRATOR });
+});

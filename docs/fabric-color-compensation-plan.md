@@ -48,9 +48,11 @@ fabric_color_compensation/
     compensation/       linear_solve · fit · ink_limit · compensate
     sets/               color_set · library · set_file · store
     panel/
-      state/            design_colors · palette_browser · common_colors
+      state/            boxes · drafts · design_colors · palette_browser · common_colors · preferences
       views/            one function per piece of HTML: state in, string out
-      controllers/      scan · apply · pick · sets · backup
+      screens/          puts the views on the page, one per tab
+      controllers/      tabs · design · rows · picking · palette · sets · common · charts
+      app.js            the state, saving it, and running actions
       bridge.js         calls to Illustrator
       main.js           wires the above to the page
     host/               ExtendScript (ES3), one job per file; see below
@@ -141,7 +143,16 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
      was blank, so its look is unchecked. The eyedropper's steps and the 14 artboards work.
    - The charts are in `assets/charts/`. The file dialogs, opening a chart and a real click
      with the eyedropper are to be tried from the panel in phase 6.
-6. **Panel.** State, views, controllers, for all three tabs, without the Drive screens.
+6. **Panel.** *(done, to be tried in Illustrator)* State, views, controllers, for all three
+   tabs, without the Drive screens.
+   - `app.js` holds the state. Every action goes through it: what the action returns, or the
+     error it fails with, is the message shown. After every change `screens/` shows the state
+     again and leaves alone what is the same.
+   - New: the set in use can be renamed, and deleted after a second click; the last set stays.
+   - Checked against 3.5's own panel, side by side in jsdom: the palette (overview, families,
+     searches), typing in the design rows, and the 48 common colours show the same.
+   - Not checked yet, since only a real panel can: a click with the eyedropper, the file
+     dialogs, opening the charts.
 7. **Switch over.** Compare with 3.5 on copies of real designs, delete the old source,
    rewrite `HUONG DAN.txt`, and release as 4.0.
 
@@ -168,5 +179,4 @@ Found while reading 3.5; to decide once the port is done:
   lists it as "0-0-0-0". Illustrator gives white as the current fill of such text, which 3.5
   takes for an Appearance colour. The fix also needs the character-by-character replacing
   checked in Illustrator: nothing has reached it there yet.
-- Renaming and deleting colour sets (3.5 could only do it in the Drive folder).
 - Sharing between machines, and adding the panel to the `MK.zip` release.

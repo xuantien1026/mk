@@ -91,4 +91,4 @@ function unresolvedMessage(text) {
     return `Mã này có ở nhiều khối: ${cells.map(c => `${c.block} là ${c.color.id}`).join(', ')}. Hãy gõ mã P.`;
 }
 
-module.exports = { searchKey, findCells, searchCells, distinctCells, parseMix, parseColor, resolveColor, unresolvedMessage };
+module.exports = { MOST_LISTED, searchKey, findCells, searchCells, distinctCells, parseMix, parseColor, resolveColor, unresolvedMessage };
