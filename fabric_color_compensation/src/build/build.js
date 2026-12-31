@@ -11,7 +11,9 @@ const { requireOldBuiltIns } = require('./old_built_ins');
 const ASSETS = Object.freeze({
     'manifest.xml': 'CSXS/manifest.xml',
     'index.html': 'index.html',
-    'panel.css': 'panel.css'
+    'panel.css': 'panel.css',
+    'charts/Mau chuan 48 mau.pdf': 'charts/Mau chuan 48 mau.pdf',
+    'charts/PANTONE 14 TRANG.pdf': 'charts/PANTONE 14 TRANG.pdf'
 });
 const OLDEST_PANEL_BROWSER = 'chrome74';   // CEP 10, in Illustrator 2021
 const BOM = '\uFEFF';

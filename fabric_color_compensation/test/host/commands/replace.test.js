@@ -7,6 +7,7 @@ const { cmyk, rgb, spot, gradient, gradientColor, readColor, illustrator, item, 
 
 const RED = cmyk(0, 100, 100, 0), BLUE = cmyk(100, 50, 0, 0);
 const RED_TO = [5, 90, 80, 0], BLUE_TO = [90, 40, 0, 5];
+const NO_OVERLAYS = { covered: 0, failed: 0, skipped: 0 };
 const SWAP = [{ from: [0, 100, 100, 0], to: RED_TO }];
 const BOTH = [...SWAP, { from: [100, 50, 0, 0], to: BLUE_TO }];
 
@@ -22,7 +23,7 @@ test('paths, compound paths, spot colours and strokes get the new colour; others
     const a = path({ fill: RED, stroke: BLUE }), first = path({ fill: spot(RED) }), other = path({ fill: BLUE });
     const { result } = replace([group([a]), compound([first]), other]);
     assert.deepEqual([a.fillColor, a.strokeColor, first.fillColor, other.fillColor].map(readColor), [RED_TO, [100, 50, 0, 0], RED_TO, [100, 50, 0, 0]]);
-    assertSame(result, { items: 2, failed: 0, leftovers: 0, notCmyk: 0, unread: 0 });
+    assertSame(result, { items: 2, failed: 0, leftovers: 0, overlays: NO_OVERLAYS, notCmyk: 0, unread: 0 });
 });
 
 test('two colours can trade places', () => {
@@ -96,7 +97,7 @@ test('what does not work is counted and the rest goes on', () => {
     const broken = path({ fill: RED });
     Object.defineProperty(broken, 'fillColor', { get: () => RED, set: () => { throw new Error('no'); } });
     const { result } = replace([broken, item('RasterItem'), path({ fill: RED })]);
-    assertSame(result, { items: 1, failed: 1, leftovers: 1, notCmyk: 0, unread: 0 });
+    assertSame(result, { items: 1, failed: 1, leftovers: 1, overlays: NO_OVERLAYS, notCmyk: 0, unread: 0 });
 });
 
 test('nothing to replace is an error, and locks are still put back', () => {

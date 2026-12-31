@@ -14,6 +14,10 @@ const HOST_FILES = Object.freeze([
     'locks.jsx',
     'mark.jsx',
     'overlay/covered.jsx',
+    'overlay/raster.jsx',
+    'overlay/trace.jsx',
+    'overlay/clean.jsx',
+    'overlay/cover.jsx',
     'uses/gradient.jsx',
     'uses/collection.jsx',
     'uses/path_uses.jsx',
@@ -26,7 +30,10 @@ const HOST_FILES = Object.freeze([
     'apply/apply.jsx',
     'commands/host_info.jsx',
     'commands/scan.jsx',
-    'commands/replace.jsx'
+    'commands/replace.jsx',
+    'commands/eyedropper.jsx',
+    'commands/open_chart.jsx',
+    'commands/file_dialogs.jsx'
 ]);
 
 module.exports = { SHARED, HOST_FILES };

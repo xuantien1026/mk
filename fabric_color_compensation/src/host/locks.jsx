@@ -4,6 +4,12 @@ function isContainer(parent) {
     return Boolean(parent) && parent.typename !== 'Document' && parent.typename !== 'Application';
 }
 
+// Whether an item, or a group or layer it is in, is locked or hidden.
+function isOutOfReach(item) {
+    for (var it = item; isContainer(it); it = it.parent) if (it.locked || it.hidden) return true;
+    return false;
+}
+
 // Unlocks one item or layer and adds it to `unlocked`; false when it was not locked.
 function unlockOne(item, unlocked) {
     try {

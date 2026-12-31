@@ -9,7 +9,8 @@
 //              id numbers the items; property is 'fillColor' or 'strokeColor'; target is the
 //              path that has it. Text is remembered by frame and position: a reference to a
 //              character goes stale as soon as the text changes.
-//   leftovers  the items whose colours cannot be replaced (images, patterns, symbols...)
+//   leftovers  the items whose colours cannot be replaced (images, patterns, symbols...):
+//              [{ item, locked }], locked as it was when read
 //   covered    how many more there are that have an overlay already
 //   notCmyk    colours that are not CMYK
 //   unread     items that could not be read
@@ -20,8 +21,9 @@ function makeCollection() {
 
 // An item's adds come one after another, so it is only there already as the last one.
 function addLeftover(found, item) {
-    if (found.leftovers[found.leftovers.length - 1] === item) return;
-    if (isCovered(item)) found.covered++; else found.leftovers.push(item);
+    var last = found.leftovers[found.leftovers.length - 1];
+    if (last && last.item === item) return;
+    if (isCovered(item)) found.covered++; else found.leftovers.push({ item: item, locked: isOutOfReach(item) });
 }
 
 function countForeignStops(gradient) {

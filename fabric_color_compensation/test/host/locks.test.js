@@ -28,3 +28,9 @@ test('parents that cannot be asked or locked are passed over', () => {
     assert.equal(env.unlockWithParents(odd, []), false);
     env.relock([odd]);
 });
+
+test('isOutOfReach: locked or hidden, itself or what it is in', () => {
+    const free = path(), hidden = path({ hidden: true }), inLocked = path();
+    makeDoc([layer([free, hidden]), layer([group([inLocked])], { locked: true })]);
+    assert.deepEqual([free, hidden, inLocked].map(i => env.isOutOfReach(i)), [false, true, true]);
+});

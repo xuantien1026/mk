@@ -35,7 +35,7 @@ test('build replaces the folder with the assets, the host files and the panel sc
     assert.equal(build(ROOT, out), out);
     const files = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
         .map(e => path.relative(out, path.join(e.parentPath, e.name)).replaceAll('\\', '/'));
-    assert.deepEqual(files.sort(), ['CSXS/manifest.xml', 'index.html', 'panel.css', 'panel.js', ...HOST_FILES.map(f => 'host/' + f)].sort());
+    assert.deepEqual(files.sort(), ['CSXS/manifest.xml', 'charts/Mau chuan 48 mau.pdf', 'charts/PANTONE 14 TRANG.pdf', 'index.html', 'panel.css', 'panel.js', ...HOST_FILES.map(f => 'host/' + f)].sort());
 });
 
 test('the panel script defines Panel.start', t => {

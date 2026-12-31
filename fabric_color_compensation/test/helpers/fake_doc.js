@@ -110,10 +110,11 @@ function addDefaultColor(doc, property, defaultProperty, switchName) {
     let unselected = cmyk(0, 0, 0, 0);
     const owner = () => (doc.selection && doc.selection.length ? shownOwner(doc.selection[0]) : null);
     Object.defineProperty(doc, defaultProperty, {
+        configurable: true,
         get: () => (owner() ? owner()[property] : { ...unselected }),
         set: color => { if (owner()) owner()[property] = color; else unselected = color; }
     });
-    Object.defineProperty(doc, switchName, { get: () => { const c = doc[defaultProperty]; return Boolean(c) && c.typename !== 'NoColor'; } });
+    Object.defineProperty(doc, switchName, { configurable: true, get: () => { const c = doc[defaultProperty]; return Boolean(c) && c.typename !== 'NoColor'; } });
 }
 
 function named(list, make) {

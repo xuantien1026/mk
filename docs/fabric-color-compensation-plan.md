@@ -40,7 +40,7 @@ fabric_color_compensation/
   package.json          npm test (100% gate) · npm run build
   bin/build.js          src + assets -> dist/com.bumau4.panel (git-ignored)
   installer/            CAI DAT.bat · GO CAI DAT.bat · HUONG DAN.txt
-  assets/               manifest.xml · index.html · panel.css · the two chart PDFs
+  assets/               manifest.xml · index.html · panel.css · charts/ (the two PDFs)
   src/
     build/              the build itself
     color/              cmyk · display_rgb · lab · distance
@@ -79,7 +79,7 @@ replace = collectColorUses -> keep mapped colours -> apply each -> overlays -> r
 host/  reply · log · document · selection · locks · cmyk · mark
        uses/       gradient · collection · path_uses · appearance_uses · text_uses · collect
        apply/      changes · apply_solid · apply_gradient · apply
-       overlay/    covered · rasterize · trace · clean · cover
+       overlay/    covered · raster · trace · clean · cover
        commands/   scan · replace · eyedropper · open_chart · file_dialogs
 ```
 
@@ -135,7 +135,12 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
    - Results are data; the panel writes the messages (phase 6).
    - Fixed on the way: layers stay unlocked when 3.5 finds nothing to replace, and for a
      compound path with a pattern 3.5 takes its first path for the whole.
-5. **Host: the rest.** Overlay, eyedropper, charts, file dialogs.
+5. **Host: the rest.** *(done)* Overlay, eyedropper, charts, file dialogs.
+   - Checked in Illustrator 27.1.1: the overlays on an image and a symbol are pixel for
+     pixel those of 3.5; the one on a pattern is the same object, but the sample's pattern
+     was blank, so its look is unchecked. The eyedropper's steps and the 14 artboards work.
+   - The charts are in `assets/charts/`. The file dialogs, opening a chart and a real click
+     with the eyedropper are to be tried from the panel in phase 6.
 6. **Panel.** State, views, controllers, for all three tabs, without the Drive screens.
 7. **Switch over.** Compare with 3.5 on copies of real designs, delete the old source,
    rewrite `HUONG DAN.txt`, and release as 4.0.

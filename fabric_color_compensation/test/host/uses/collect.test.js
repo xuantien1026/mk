@@ -47,7 +47,7 @@ test('what cannot be replaced is left over, once per item, unless it is covered'
     const tiled = path({ fill: pattern(), stroke: pattern() }), tiledStroke = path({ stroke: pattern() });
     const tiledText = text([{ fill: pattern() }, { fill: pattern() }]);
     const found = collect([...images, covered, overlay, tiled, tiledStroke, tiledText]);
-    assert.deepEqual([...found.leftovers], [...images, tiled, tiledText]);
+    assert.deepEqual(Array.from(found.leftovers, l => l.item), [...images, tiled, tiledText]);
     assert.equal(found.covered, 1);
 });
 
