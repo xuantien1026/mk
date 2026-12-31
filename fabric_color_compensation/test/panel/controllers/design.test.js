@@ -151,6 +151,16 @@ test('replace saves the colours when the user wants that; afterwards they are of
     assert.equal(p.values(0), '0-86-56-0');
 });
 
+test('when only saving the colours fails, the user knows the design was changed', async () => {
+    const p = await scanned();
+    await p.change('#save-on-replace', true);
+    await p.fill(0, NEW);
+    p.files.setItem('bo-mau', 'đổi ở nơi khác');
+    await p.click('#replace-file');
+    assert.match(p.notice('design'), /^Đã đổi màu 3 hình\..* CHƯA lưu màu vào bộ: Bộ màu vừa được đổi/);
+    assert.deepEqual([p.text('.row b'), p.chosen(RED)], ['0-86-56-0', null]);
+});
+
 test('when replacing fails, the rows stay and the panel works again', async () => {
     const p = await scanned({ replaceColors: () => { throw new Error('Lỗi.'); } });
     await p.fill(0, NEW);

@@ -2,7 +2,7 @@
 'use strict';
 
 const { addPairs } = require('../../sets/color_set');
-const { updateCurrentSet, currentSet } = require('../../sets/library');
+const { updateCurrentSet } = require('../../sets/library');
 const { makeRows, rowChanges, unsavedRows, rowPairs, settledRows } = require('../state/design_colors');
 const { dropDrafts } = require('../state/drafts');
 const { parseOpacity } = require('../state/preferences');
@@ -33,12 +33,23 @@ function withSavedRows(app, rows) {
     return updateCurrentSet(app.state.library, set => addPairs(set, rowPairs(rows), app.platform.now()).set);
 }
 
-// Shows the colours the design has now, and saves the new ones if the user wants that.
-function finishReplacing(app, rows, changed) {
-    const { preferences, library, leftovers } = app.state;
-    const saved = preferences.saveOnReplace ? withSavedRows(app, changed) : library;
+// Saves the new colours if the user wants that. What to tell about it: the design is changed
+// already, so failing to save must not hide that.
+function saveReplaced(app, changed) {
+    if (!app.state.preferences.saveOnReplace || !changed.length) return '';
+    try {
+        update(app, { library: withSavedRows(app, changed) });
+        return ' Đã lưu màu.';
+    } catch (e) {
+        return ` CHƯA lưu màu vào bộ: ${e.message}`;
+    }
+}
+
+// Shows the colours the design has now.
+function showReplaced(app, rows, changed) {
+    const { preferences, leftovers } = app.state;
     update(app, {
-        library: saved, preferences: withoutDrafts(preferences, changed), rows: settledRows(rows, currentSet(saved)),
+        preferences: withoutDrafts(preferences, changed), rows: settledRows(rows, setInUse(app)),
         leftovers: preferences.overlay ? 0 : leftovers
     });
     setNotice(app, 'scan', AFTER_REPLACING);
@@ -50,8 +61,9 @@ async function replace(app, wholeFile) {
     setNotice(app, 'design', 'Đang đổi màu…');
     scrollToTop(app.page);
     const result = await whileBusy(app, () => call(app, 'replaceColors', rowChanges(rows), { wholeFile, mark: false, overlayOpacity }));
-    finishReplacing(app, rows, changed);
-    return replaceMessage(result, overlayOpacity) + (preferences.saveOnReplace && changed.length ? ' Đã lưu màu.' : '');
+    const saved = saveReplaced(app, changed);
+    showReplaced(app, rows, changed);
+    return replaceMessage(result, overlayOpacity) + saved;
 }
 
 // Saves the chosen colours, without changing the design.

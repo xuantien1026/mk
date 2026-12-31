@@ -111,6 +111,22 @@ test('compensating a whole file replaces every colour and marks the file', async
     assert.match(p.notice('whole'), /^File này đã bù màu rồi/);
 });
 
+test('every change is saved at once, and the tab says where', async () => {
+    const p = await openSets();
+    assert.equal(p.text('#folder'), 'App tự lưu các bộ màu trong thư mục C:/Data/Bu mau vai');
+    await submitName(p, 'Thun');
+    assert.equal(JSON.parse(p.files.stored['bo-mau']).current, 'Thun');
+    p.files.stored['bo-mau'] = 'đổi ở nơi khác';
+    await submitName(p, 'Lụa');
+    assert.match(p.notice('sets'), /^Bộ màu vừa được đổi/);
+    assert.deepEqual(p.options(), ['Mặc định', 'Thun']);
+});
+
+test('without files, nothing is said about a folder', async () => {
+    const { fakeStorage } = require('../../helpers/panel_page');
+    assert.equal((await openSets({ files: fakeStorage() })).text('#folder'), '');
+});
+
 test('too few colours: no whole-file compensation', async () => {
     const p = await openSets();
     assert.equal(p.find('#compensate').disabled, true);

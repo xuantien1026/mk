@@ -34,15 +34,20 @@ function fakeStorage(stored = {}) {
     return { stored, getItem: key => stored[key] ?? null, setItem: (key, text) => { stored[key] = text; } };
 }
 
+// The files of the colour sets, over a plain { name: text }.
+function fakeFiles(saved) {
+    return { ...fakeStorage(saved), folder: 'C:/Data/Bu mau vai' };
+}
+
 // Until everything that was started has finished.
 const settle = () => new Promise(resolve => { setImmediate(resolve); });
 
-async function openPanel({ answers = {}, stored, cep = answeringCep({ hostInfo: { message: 'AI 27' }, ...answers }) } = {}) {
+async function openPanel({ answers = {}, stored, saved, files = fakeFiles(saved), cep = answeringCep({ hostInfo: { message: 'AI 27' }, ...answers }) } = {}) {
     const { window } = new JSDOM(HTML), page = window.document;
     const time = { now: TIME }, storage = fakeStorage(stored), reloads = [];
     window.Element.prototype.scrollIntoView = () => {};
     const app = await start(page, {
-        cep, storage, now: () => time.now, wait: async ms => { time.now += ms; }, reload: () => { reloads.push(1); }
+        cep, files, storage, now: () => time.now, wait: async ms => { time.now += ms; }, reload: () => { reloads.push(1); }
     });
     const find = selector => page.querySelector(selector);
     const send = async (target, type, more) => {
@@ -51,7 +56,7 @@ async function openPanel({ answers = {}, stored, cep = answeringCep({ hostInfo: 
         await settle();
     };
     return {
-        app, page, window, time, storage, reloads, find, send, calls: cep && cep.calls,
+        app, page, window, time, files, storage, reloads, find, send, calls: cep && cep.calls,
         text: selector => find(selector).textContent,
         notice: place => find(`[data-notice=${place}]`).textContent,
         click: target => send(target, 'click'),
@@ -70,4 +75,4 @@ async function openPanel({ answers = {}, stored, cep = answeringCep({ hostInfo: 
     };
 }
 
-module.exports = { TIME, answeringCep, fakeStorage, settle, openPanel };
+module.exports = { TIME, answeringCep, fakeStorage, fakeFiles, settle, openPanel };

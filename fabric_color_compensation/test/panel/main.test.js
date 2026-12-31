@@ -2,8 +2,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { browserPlatform, HOW_TO_START } = require('../../src/panel/main');
-const { DAMAGED } = require('../../src/panel/app');
-const { KEY } = require('../../src/sets/store');
+const { CONDITIONS } = require('../../src/panel/app');
+const { NAME } = require('../../src/sets/store');
 const { NOT_IN_ILLUSTRATOR } = require('../../src/panel/bridge');
 const { HOST_FILES } = require('../../src/host/files');
 const { makeFakeCep } = require('../helpers/fake_cep');
@@ -24,14 +24,28 @@ test('outside Illustrator the panel says so, and the sets still work', async () 
 });
 
 test('saved sets that cannot be read are reported', async () => {
-    assert.equal((await openPanel({ stored: { [KEY]: 'x' } })).notice('sets'), DAMAGED);
+    assert.equal((await openPanel({ saved: { [NAME]: 'x' } })).notice('sets'), CONDITIONS.lost);
+});
+
+test('sets that cannot be opened stop the panel instead of being replaced', async () => {
+    const files = { getItem() { throw new Error('Không đọc được file'); }, setItem() { throw new Error('written'); } };
+    const panel = await openPanel({ files });
+    assert.equal(panel.app, null);
+    assert.equal(panel.notice('scan'), 'Không đọc được file. Hãy bấm Tải lại app.');
+    await panel.click('#reload');
+    assert.equal(panel.reloads.length, 1);
+});
+
+test('in Illustrator the sets are in files of the user', () => {
+    const window = { cep: { fs: {} }, __adobe_cep__: { getSystemPath: name => (name === 'userData' ? 'file:///C:/Users/B%C3%B9/AppData/Roaming' : '') } };
+    assert.equal(browserPlatform(window).files.folder, 'C:/Users/Bù/AppData/Roaming/Bu mau vai');
 });
 
 test('browserPlatform takes everything from the window', async () => {
     let reloaded = 0;
     const window = { __adobe_cep__: 'cep', localStorage: 'storage', setTimeout: done => done(), location: { reload() { reloaded++; } } };
     const platform = browserPlatform(window);
-    assert.deepEqual([platform.cep, platform.storage, typeof platform.now()], ['cep', 'storage', 'number']);
+    assert.deepEqual([platform.cep, platform.storage, platform.files, typeof platform.now()], ['cep', 'storage', 'storage', 'number']);
     await platform.wait(1);
     platform.reload();
     assert.equal(reloaded, 1);

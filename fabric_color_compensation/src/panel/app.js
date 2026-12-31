@@ -1,21 +1,25 @@
 // What the controllers share: the panel's state, and running what the user asks for.
 //
-// platform is what is outside the page: { cep, storage, now, wait, reload }.
+// platform is what is outside the page: { cep, files, storage, now, wait, reload }. The colour
+// sets are kept in files, and what can be lost in storage (localStorage).
 'use strict';
 
 const { currentSet, updateCurrentSet } = require('../sets/library');
-const { loadLibrary, saveLibrary } = require('../sets/store');
+const { openStore } = require('../sets/store');
 const { callHost } = require('./bridge');
 const { loadPreferences, savePreferences } = require('./state/preferences');
 const { refreshRows } = require('./state/design_colors');
 
-const DAMAGED = 'Không đọc được các bộ màu đã lưu nên app mở bộ mới. Dữ liệu cũ vẫn được giữ lại trên máy.';
+const CONDITIONS = Object.freeze({
+    fine: '',
+    recovered: 'File bộ màu bị hỏng hoặc mất nên app dùng bản lưu ngay trước đó. Lần đổi màu cuối có thể bị thiếu.',
+    lost: 'Không đọc được các bộ màu đã lưu nên app mở bộ mới. Dữ liệu cũ vẫn được giữ lại trên máy.'
+});
 
 // notices: messages by place, shown in the elements with that data-notice.
-function firstState(storage) {
-    const { library, damaged } = loadLibrary(storage);
+function firstState({ library, condition }, { files, storage }) {
     return {
-        tab: 'design', busy: false, version: '', notices: { sets: damaged ? DAMAGED : '' },
+        tab: 'design', busy: false, version: '', notices: { sets: CONDITIONS[condition] }, folder: files.folder,
         library, preferences: loadPreferences(storage),
         rows: [], leftovers: 0, picking: null, pickNote: '',               // design tab
         palette: { search: '', family: null }, wanted: null, selected: null, // palette tab; wanted: a row's index
@@ -25,17 +29,18 @@ function firstState(storage) {
 
 // render(app) shows the state on the page.
 function makeApp(page, platform, render) {
-    return { page, platform, render, state: firstState(platform.storage) };
+    const store = openStore(platform.files, platform.storage);
+    return { page, platform, render, store, state: firstState(store, platform) };
 }
 
 // Saving comes first: when it fails, the panel does not show as saved what is not.
-function saveChanges(storage, changes) {
-    if (changes.library) saveLibrary(storage, changes.library);
-    if (changes.preferences) savePreferences(storage, changes.preferences);
+function saveChanges({ store, platform }, changes) {
+    if (changes.library) store.save(changes.library);
+    if (changes.preferences) savePreferences(platform.storage, changes.preferences);
 }
 
 function update(app, changes) {
-    saveChanges(app.platform.storage, changes);
+    saveChanges(app, changes);
     app.state = { ...app.state, ...changes };
     app.render(app);
 }
@@ -97,5 +102,5 @@ function on(app, id, type, place, handler) {
 }
 
 module.exports = {
-    DAMAGED, makeApp, update, setPreferences, setNotice, setInUse, setLibrary, changeSet, call, attempt, whileBusy, on
+    CONDITIONS, makeApp, update, setPreferences, setNotice, setInUse, setLibrary, changeSet, call, attempt, whileBusy, on
 };

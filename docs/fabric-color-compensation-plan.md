@@ -62,6 +62,10 @@ fabric_color_compensation/
 - **`sets/`** replaces `sync.js`. `color_set` is pure: set, remove, lock, unlock and restore
   a colour, each returning a new set. `store` only loads and saves. Later sharing plugs in
   behind `store`; nothing for it is built now.
+  - The library is in `%APPDATA%\Bu mau vai\bo-mau.json`, with the one before the last change
+    beside it. Not in localStorage: Adobe keeps that in Temp, in a folder per Illustrator
+    version, so cleaning up Windows or updating Illustrator loses it.
+  - All Illustrator windows share the file. A panel refuses to save over what another saved.
 - **`panel/`** splits deciding from drawing: state functions are pure, views return strings,
   and controllers are the only code that touches both the page and Illustrator.
 - **The backup file** (`BUMAU1` .txt) keeps its format, so files from 3.5 still open. Until

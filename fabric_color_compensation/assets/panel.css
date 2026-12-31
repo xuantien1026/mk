@@ -79,6 +79,8 @@ nav button[aria-selected=true] { background: #111; color: #fff; }
 #selected p { font-size: 13px; overflow-wrap: anywhere; }
 #use { margin: 8px 0 0; }
 
+#folder { overflow-wrap: anywhere; }
+
 /* Common colours */
 #target-colors { display: flex; height: 150px; margin: 8px 0; }
 #target-colors i { flex: 1; }

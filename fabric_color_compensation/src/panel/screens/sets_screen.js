@@ -23,9 +23,10 @@ function showColors(page, { filter, confirming }, set) {
     setHtml(page.getElementById('colors'), colorListHtml(set, filter, confirming));
 }
 
-function showWholeFile(page, set) {
+function showWholeFile(page, { folder }, set) {
     page.getElementById('readiness').textContent = readinessText(set);
     page.getElementById('compensate').disabled = !canCompensateAll(pairsOf(set));
+    page.getElementById('folder').textContent = folder ? `App tự lưu các bộ màu trong thư mục ${folder}` : '';
     page.getElementById('save-backup').disabled = !chosenKeys(set).length;
 }
 
@@ -49,7 +50,7 @@ function showSets(page, state) {
     const set = currentSet(state.library);
     showSetControls(page, state, set);
     showColors(page, state, set);
-    showWholeFile(page, set);
+    showWholeFile(page, state, set);
     showCommon(page, state, set);
 }
 

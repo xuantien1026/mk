@@ -39,7 +39,10 @@ D. BỘ MÀU
   mục "So màu chung". Chỉ bấm một lần cho mỗi file.
 
 E. DÙNG TRÊN NHIỀU MÁY
-Bản này không còn đồng bộ qua Google Drive. Bộ màu chỉ nằm trên máy của bạn.
+Bản này không còn đồng bộ qua Google Drive. Bộ màu chỉ nằm trên máy của bạn,
+app tự lưu sau mỗi lần đổi, trong thư mục:
+   C:\Users\<tên của bạn>\AppData\Roaming\Bu mau vai
+Gỡ app hay cập nhật Illustrator không làm mất thư mục này. Đừng sửa file trong đó.
 Muốn chuyển sang máy khác: "Lưu bộ màu ra file", chép file sang máy kia rồi
 "Đưa file màu vào bộ này". Nên lưu ra file thường xuyên để dự phòng.
 
