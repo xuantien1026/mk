@@ -77,9 +77,9 @@ replace = collectColorUses -> keep mapped colours -> apply each -> overlays -> r
 
 ```
 host/  reply · log · document · selection · locks · cmyk · mark
-       uses/       walk · path_uses · text_uses · appearance_uses · gradient_uses · collect
-       apply/      apply_path · apply_text · apply_appearance · gradient_copy · apply_gradient
-       overlay/    rasterize · trace · clean · cover
+       uses/       gradient · collection · path_uses · appearance_uses · text_uses · collect
+       apply/      changes · apply_solid · apply_gradient · apply
+       overlay/    covered · rasterize · trace · clean · cover
        commands/   scan · replace · eyedropper · open_chart · file_dialogs
 ```
 
@@ -128,7 +128,13 @@ Each phase ends with green tests at 100% and stops for review. The new code grow
    - A machine always has a set in use: the first is "Mặc định".
    - Saved data that cannot be read is put aside before a new library starts.
    - The build refuses built-ins that Illustrator's older browser engine lacks.
-4. **Host: scan and replace.** `uses/`, `apply/` and their commands. The riskiest phase.
+4. **Host: scan and replace.** *(done)* `uses/`, `apply/` and their commands.
+   - Same results as 3.5 on 3,000 random fake designs and, in Illustrator 27.1.1, on a small
+     sample file: paths, a compound path, text, Appearance text, gradients on paths and text,
+     a locked layer and group, a hidden layer and an image. One undo restores everything.
+   - Results are data; the panel writes the messages (phase 6).
+   - Fixed on the way: layers stay unlocked when 3.5 finds nothing to replace, and for a
+     compound path with a pattern 3.5 takes its first path for the whole.
 5. **Host: the rest.** Overlay, eyedropper, charts, file dialogs.
 6. **Panel.** State, views, controllers, for all three tabs, without the Drive screens.
 7. **Switch over.** Compare with 3.5 on copies of real designs, delete the old source,
@@ -152,5 +158,10 @@ Found while reading 3.5; to decide once the port is done:
 - "Bù màu" does not mark the file as compensated, so "Bù mọi màu" can then correct it twice.
 - The white overlay is on by default.
 - Replacing a spot colour turns it into plain CMYK.
+- (Kept as in 3.5 for now, decided 2026-12-31.) Text with several colours in one frame is not
+  replaced, without a warning, and scanning
+  lists it as "0-0-0-0". Illustrator gives white as the current fill of such text, which 3.5
+  takes for an Appearance colour. The fix also needs the character-by-character replacing
+  checked in Illustrator: nothing has reached it there yet.
 - Renaming and deleting colour sets (3.5 could only do it in the Drive folder).
 - Sharing between machines, and adding the panel to the `MK.zip` release.
