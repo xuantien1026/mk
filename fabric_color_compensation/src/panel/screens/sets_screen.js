@@ -8,7 +8,7 @@ const { cmykKey } = require('../../color/cmyk');
 const { currentTarget, targetKey } = require('../state/common_colors');
 const { setOptionsHtml, deleteSetLabel, countText, colorListHtml, readinessText } = require('../views/sets_view');
 const { commonView } = require('../views/common_view');
-const { setHtml, setValue } = require('../dom');
+const { setHtml, setValue, setIdleValue } = require('../dom');
 
 const WHOLE_SET = 'set';   // state.confirming for deleting the set; otherwise a colour's key
 
@@ -28,6 +28,11 @@ function showWholeFile(page, { folder }, set) {
     page.getElementById('compensate').disabled = !canCompensateAll(pairsOf(set));
     page.getElementById('folder').textContent = folder ? `App tự lưu các bộ màu trong thư mục ${folder}` : '';
     page.getElementById('save-backup').disabled = !chosenKeys(set).length;
+    page.getElementById('sync-set').disabled = !chosenKeys(set).length;
+}
+
+function showApiToken(page, { preferences }) {
+    setIdleValue(page.getElementById('api-token'), preferences.apiToken || '');
 }
 
 // What is in the code box: what the user typed, or else the colour chosen before.
@@ -51,6 +56,7 @@ function showSets(page, state) {
     showSetControls(page, state, set);
     showColors(page, state, set);
     showWholeFile(page, state, set);
+    showApiToken(page, state);
     showCommon(page, state, set);
 }
 

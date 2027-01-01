@@ -9,7 +9,8 @@ const DEFAULTS = Object.freeze({
     opacity: 60,            // of the overlays, %
     saveOnReplace: false,   // save the colours to the set when replacing
     targetCount: 24,        // how many common colours to match: 24 or 48
-    target: null            // the key of the one being matched
+    target: null,           // the key of the one being matched
+    apiToken: null          // for the shared colour profile on printop, see panel/net.js
 });
 
 function parsePreferences(text) {

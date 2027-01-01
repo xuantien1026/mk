@@ -43,12 +43,21 @@ test('in Illustrator the sets are in files of the user', () => {
 
 test('browserPlatform takes everything from the window', async () => {
     let reloaded = 0;
-    const window = { __adobe_cep__: 'cep', localStorage: 'storage', setTimeout: done => done(), location: { reload() { reloaded++; } } };
+    const window = {
+        __adobe_cep__: 'cep', localStorage: 'storage', setTimeout: done => done(),
+        location: { reload() { reloaded++; } }, fetch() { return this; }
+    };
     const platform = browserPlatform(window);
     assert.deepEqual([platform.cep, platform.storage, platform.files, typeof platform.now()], ['cep', 'storage', 'storage', 'number']);
+    assert.equal(platform.fetch(), window, 'fetch keeps window as this, not whatever calls it');
     await platform.wait(1);
     platform.reload();
     assert.equal(reloaded, 1);
+});
+
+test('browserPlatform outside a browser with fetch', () => {
+    const window = { localStorage: 'storage', __adobe_cep__: 'cep' };
+    assert.equal(browserPlatform(window).fetch, undefined);
 });
 
 test('the whole way: scan a design, type a colour, replace it', async () => {

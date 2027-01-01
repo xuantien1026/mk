@@ -2,8 +2,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
-    LOCKED, makeColorSet, entryOf, colorOf, isLocked, setColor, removeColor, lockColor, unlockColor,
-    addPairs, chosenKeys, pairsOf, previousColors
+    LOCKED, makeColorSet, entryOf, colorOf, isLocked, updatedByOf, setColor, removeColor, lockColor, unlockColor,
+    receiveColor, addPairs, chosenKeys, pairsOf, previousColors
 } = require('../../src/sets/color_set');
 
 const KEY = '0-100-100-0';
@@ -17,7 +17,7 @@ test('a new set has no colours', () => {
 
 test('setColor chooses a colour and remembers the one before', () => {
     const set = chosen(A, B);
-    assert.deepEqual(entryOf(set, KEY), { color: B, time: 2, locked: false, history: [{ color: A, time: 1 }] });
+    assert.deepEqual(entryOf(set, KEY), { color: B, time: 2, locked: false, updatedBy: null, history: [{ color: A, time: 1 }] });
     assert.equal(colorOf(empty, KEY), null, 'the old set is unchanged');
 });
 
@@ -36,7 +36,7 @@ test('removeColor keeps the history', () => {
 
 test('a locked colour cannot be changed, removed or locked again until it is unlocked', () => {
     const set = lockColor(chosen(A), KEY, B, 5);
-    assert.deepEqual(entryOf(set, KEY), { color: B, time: 5, locked: true, history: [{ color: A, time: 1 }] });
+    assert.deepEqual(entryOf(set, KEY), { color: B, time: 5, locked: true, updatedBy: null, history: [{ color: A, time: 1 }] });
     for (const change of [setColor, lockColor]) assert.throws(() => change(set, KEY, B, 6), { message: LOCKED });
     assert.throws(() => removeColor(set, KEY, 6), { message: LOCKED });
     assert.deepEqual(colorOf(setColor(unlockColor(set, KEY), KEY, C, 7), KEY), C);
@@ -61,4 +61,28 @@ test('addPairs adds colours, and keeps and counts the locked ones; pairsOf reads
     const { set, kept } = addPairs(locked, [[[0, 100, 100, 0], B], [[50, 0, 0, 0], C]], 2);
     assert.equal(kept, 1);
     assert.deepEqual(pairsOf(set), [[[0, 100, 100, 0], A], [[50, 0, 0, 0], C]]);
+});
+
+test('a new entry has no updatedBy', () => {
+    assert.equal(updatedByOf(empty, KEY), null);
+});
+
+test('receiveColor applies a colour from the shared profile, with who set it', () => {
+    const set = receiveColor(empty, KEY, A, false, 'Lan', 1);
+    assert.deepEqual(entryOf(set, KEY), { color: A, time: 1, locked: false, updatedBy: 'Lan', history: [] });
+});
+
+test('receiveColor can lock an entry, unlike a local edit', () => {
+    const set = receiveColor(empty, KEY, A, true, 'Lan', 1);
+    assert.deepEqual([colorOf(set, KEY), isLocked(set, KEY)], [A, true]);
+});
+
+test('receiveColor never overwrites a locally locked entry', () => {
+    const set = lockColor(chosen(A), KEY, A, 1);
+    assert.equal(receiveColor(set, KEY, B, false, 'Lan', 2), set);
+});
+
+test('a local edit clears updatedBy, even on an entry the shared profile last set', () => {
+    const shared = receiveColor(empty, KEY, A, false, 'Lan', 1);
+    assert.equal(updatedByOf(setColor(shared, KEY, B, 2), KEY), null);
 });

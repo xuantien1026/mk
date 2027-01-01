@@ -24,6 +24,7 @@ function panelFiles({ cep, __adobe_cep__: host, localStorage }) {
 function browserPlatform(window) {
     return {
         cep: window.__adobe_cep__, files: panelFiles(window), storage: window.localStorage, now: () => Date.now(),
+        fetch: window.fetch && window.fetch.bind(window),
         wait: ms => new Promise(resolve => { window.setTimeout(resolve, ms); }),
         reload: () => window.location.reload()
     };
