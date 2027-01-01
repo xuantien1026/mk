@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Not the id of version 3.5 (com.bumau.panel), so both can be installed. -->
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.bumau4" ExtensionBundleVersion="4.0.0" ExtensionBundleName="Bu mau vai 4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.bumau4" ExtensionBundleVersion="4.1.0" ExtensionBundleName="Bu mau vai 4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.bumau4.panel" Version="4.0.0"/>
+    <Extension Id="com.bumau4.panel" Version="4.1.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
