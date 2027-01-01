@@ -24,7 +24,7 @@ function firstState({ library, condition }, { files, storage }) {
         library, preferences: loadPreferences(storage),
         rows: [], leftovers: 0, picking: null, pickNote: '',               // design tab
         palette: { search: '', family: null }, wanted: null, selected: null, // palette tab; wanted: a row's index
-        filter: '', confirming: null, code: null                            // sets tab
+        filter: '', confirming: null, code: null, changingToken: false      // sets tab
     };
 }
 

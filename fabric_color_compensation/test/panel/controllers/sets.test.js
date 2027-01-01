@@ -22,6 +22,9 @@ async function openSets({ set, ...options } = {}) {
 const twoColors = () => setColor(setColor(makeColorSet('x'), RED, [0, 80, 80, 0], 1), BLUE, [90, 80, 0, 0], 2);
 const submitName = async (p, name) => { p.find('#set-name').value = name; await p.send('#new-set', 'submit'); };
 
+const submitToken = async (p, token) => { p.find('#api-token').value = token; await p.send('#token-form', 'submit'); };
+const tokenParts = p => ['#saved-token', '#token-form', '#keep-token'].filter(id => !p.find(id).hidden);
+
 test('create, choose, rename', async () => {
     const p = await openSets();
     await submitName(p, 'Thun');
@@ -96,12 +99,41 @@ test('backups: saved, cancelled, opened, and not one', async () => {
     assert.equal(p.notice('backup'), 'Đã đưa 1 màu vào bộ này.');
 });
 
-test('the access-token field saves to preferences, blank clears it', async () => {
+test('a saved access token is never on the page, only its last four characters', async () => {
+    const p = await openSets(), token = () => p.app.state.preferences.apiToken;
+    const isOnPage = text => p.page.documentElement.outerHTML.includes(text) || Array.from(p.page.querySelectorAll('input'), i => i.value).some(v => v.includes(text));
+    assert.deepEqual(tokenParts(p), ['#token-form']);
+    await submitToken(p, '   ');
+    assert.deepEqual([p.notice('backup'), token()], ['Hãy dán mã truy cập vào ô trên.', null]);
+    await submitToken(p, '  pat_secret3f9a  ');
+    assert.deepEqual([p.notice('backup'), token()], ['Đã lưu mã truy cập.', 'pat_secret3f9a']);
+    assert.deepEqual([tokenParts(p), p.text('#token-hint'), isOnPage('secret')], [['#saved-token'], 'Đã lưu mã truy cập ••••3f9a', false]);
+
+    const reopened = await openSets({ stored: p.storage.stored });
+    assert.deepEqual([tokenParts(reopened), reopened.text('#token-hint'), reopened.find('#api-token').value], [['#saved-token'], 'Đã lưu mã truy cập ••••3f9a', '']);
+});
+
+test('changing the access token keeps the old one until another is saved', async () => {
+    const p = await openSets(), token = () => p.app.state.preferences.apiToken;
+    await submitToken(p, 'pat_old1');
+    await p.click('#change-token');
+    assert.deepEqual([tokenParts(p), p.find('#api-token').value, p.page.activeElement.id], [['#token-form', '#keep-token'], '', 'api-token']);
+    p.find('#api-token').value = 'pat_typed';
+    await p.click('#keep-token');
+    assert.deepEqual([tokenParts(p), p.find('#api-token').value, token()], [['#saved-token'], '', 'pat_old1']);
+    await p.click('#change-token');
+    await submitToken(p, 'pat_new2');
+    assert.deepEqual([tokenParts(p), p.text('#token-hint'), token()], [['#saved-token'], 'Đã lưu mã truy cập ••••new2', 'pat_new2']);
+});
+
+test('removing the access token takes two clicks', async () => {
     const p = await openSets();
-    await p.change('#api-token', '  pat_abc  ');
-    assert.deepEqual([p.notice('backup'), p.app.state.preferences.apiToken], ['Đã lưu mã truy cập.', 'pat_abc']);
-    await p.change('#api-token', '   ');
-    assert.equal(p.app.state.preferences.apiToken, null);
+    await submitToken(p, 'pat_abc');
+    await p.click('#remove-token');
+    assert.deepEqual([p.text('#remove-token'), p.app.state.preferences.apiToken], ['Bấm lần nữa để xóa mã', 'pat_abc']);
+    await p.click('#remove-token');
+    assert.deepEqual([tokenParts(p), p.text('#remove-token'), p.app.state.preferences.apiToken], [['#token-form'], 'Xóa mã', null]);
+    assert.match(p.notice('backup'), /^Đã xóa mã khỏi máy này/);
 });
 
 test('syncing with the shared profile: refuses without a token, then pushes and merges', async () => {
@@ -116,7 +148,7 @@ test('syncing with the shared profile: refuses without a token, then pushes and 
     await p.click('#sync-set');
     assert.deepEqual([p.notice('backup'), calls], [NO_TOKEN, []]);
 
-    await p.change('#api-token', 'pat_abc');
+    await submitToken(p, 'pat_abc');
     await p.click('#sync-set');
 
     assert.equal(p.notice('backup'), 'Đã đồng bộ 2 màu với bộ chung "Mặc định".');

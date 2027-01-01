@@ -19,6 +19,15 @@ function deleteSetLabel(set, isConfirming) {
     return isConfirming ? `${CONFIRM} "${set.name}" (${chosenKeys(set).length} màu)` : 'Xóa bộ này';
 }
 
+// Enough of the token to tell it from another, never the token itself.
+function tokenHint(token) {
+    return `Đã lưu mã truy cập ••••${token.slice(-4)}`;
+}
+
+function removeTokenLabel(isConfirming) {
+    return isConfirming ? 'Bấm lần nữa để xóa mã' : 'Xóa mã';
+}
+
 function countText(set) {
     const keys = chosenKeys(set);
     return `Màu trong bộ (${keys.length}, ${keys.filter(key => isLocked(set, key)).length} đã khóa)`;
@@ -71,4 +80,4 @@ function readinessText(set) {
         : `Cần so ít nhất ${LEAST_PAIRS} màu ở mục So màu chung bên dưới (đang có ${length}). Thiết kế ít màu thì dùng tab Màu thiết kế.`;
 }
 
-module.exports = { setOptionsHtml, deleteSetLabel, countText, listedKeys, colorListHtml, readinessText };
+module.exports = { setOptionsHtml, deleteSetLabel, tokenHint, removeTokenLabel, countText, listedKeys, colorListHtml, readinessText };

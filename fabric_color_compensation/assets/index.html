@@ -102,8 +102,17 @@
       <button type="button" id="open-backup">Đưa file màu vào bộ này</button>
 
       <h3>Bộ màu chung</h3>
-      <label for="api-token">Mã truy cập (lấy ở trang tài khoản trên printop)</label>
-      <input id="api-token" class="full" type="password" autocomplete="off" spellcheck="false">
+      <div id="saved-token" hidden>
+        <p id="token-hint"></p>
+        <button type="button" id="change-token">Đổi mã</button>
+        <button type="button" id="remove-token"></button>
+      </div>
+      <form id="token-form">
+        <label for="api-token">Mã truy cập (lấy ở trang tài khoản trên printop)</label>
+        <input id="api-token" class="full" type="password" autocomplete="off" spellcheck="false">
+        <button>Lưu mã</button>
+        <button type="button" id="keep-token">Giữ mã cũ</button>
+      </form>
       <button type="button" id="sync-set">Đồng bộ bộ này với bộ chung</button>
       <p data-notice="backup" role="status"></p>
     </main>
