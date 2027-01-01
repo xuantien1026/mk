@@ -6,11 +6,12 @@ const { chosenKeys, colorOf, pairsOf } = require('../../sets/color_set');
 const { canCompensateAll } = require('../../compensation/compensate');
 const { cmykKey } = require('../../color/cmyk');
 const { currentTarget, targetKey } = require('../state/common_colors');
-const { setOptionsHtml, deleteSetLabel, countText, colorListHtml, readinessText } = require('../views/sets_view');
+const { setOptionsHtml, deleteSetLabel, tokenHint, removeTokenLabel, countText, colorListHtml, readinessText } = require('../views/sets_view');
 const { commonView } = require('../views/common_view');
 const { setHtml, setValue } = require('../dom');
 
 const WHOLE_SET = 'set';   // state.confirming for deleting the set; otherwise a colour's key
+const TOKEN = 'token';     // or this, for removing the access token
 
 function showSetControls(page, { library, confirming }, set) {
     setHtml(page.getElementById('sets'), setOptionsHtml(library));
@@ -28,6 +29,16 @@ function showWholeFile(page, { folder }, set) {
     page.getElementById('compensate').disabled = !canCompensateAll(pairsOf(set));
     page.getElementById('folder').textContent = folder ? `App tự lưu các bộ màu trong thư mục ${folder}` : '';
     page.getElementById('save-backup').disabled = !chosenKeys(set).length;
+    page.getElementById('sync-set').disabled = !chosenKeys(set).length;
+}
+
+// A saved token is never put back on the page, where it could be copied.
+function showApiToken(page, { preferences: { apiToken }, changingToken, confirming }) {
+    page.getElementById('saved-token').hidden = !apiToken || changingToken;
+    page.getElementById('token-form').hidden = Boolean(apiToken) && !changingToken;
+    page.getElementById('keep-token').hidden = !changingToken;
+    page.getElementById('token-hint').textContent = apiToken ? tokenHint(apiToken) : '';
+    page.getElementById('remove-token').textContent = removeTokenLabel(confirming === TOKEN);
 }
 
 // What is in the code box: what the user typed, or else the colour chosen before.
@@ -51,7 +62,8 @@ function showSets(page, state) {
     showSetControls(page, state, set);
     showColors(page, state, set);
     showWholeFile(page, state, set);
+    showApiToken(page, state);
     showCommon(page, state, set);
 }
 
-module.exports = { WHOLE_SET, showSets };
+module.exports = { WHOLE_SET, TOKEN, showSets };

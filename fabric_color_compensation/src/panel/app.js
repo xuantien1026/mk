@@ -7,6 +7,7 @@
 const { currentSet, updateCurrentSet } = require('../sets/library');
 const { openStore } = require('../sets/store');
 const { callHost } = require('./bridge');
+const { syncSet } = require('./net');
 const { loadPreferences, savePreferences } = require('./state/preferences');
 const { refreshRows } = require('./state/design_colors');
 
@@ -23,7 +24,7 @@ function firstState({ library, condition }, { files, storage }) {
         library, preferences: loadPreferences(storage),
         rows: [], leftovers: 0, picking: null, pickNote: '',               // design tab
         palette: { search: '', family: null }, wanted: null, selected: null, // palette tab; wanted: a row's index
-        filter: '', confirming: null, code: null                            // sets tab
+        filter: '', confirming: null, code: null, changingToken: false      // sets tab
     };
 }
 
@@ -72,6 +73,11 @@ function call(app, command, ...args) {
     return callHost(app.platform.cep, command, ...args);
 }
 
+// Pushes/pulls one named set with the shared colour profile on printop (see panel/net.js).
+function sync(app, name, entries) {
+    return syncSet(app.platform.fetch, app.state.preferences.apiToken, name, entries);
+}
+
 // Runs an action. What it returns, or the error it fails with, is the notice at `place`;
 // without either, the notice there stays.
 async function attempt(app, place, action) {
@@ -102,5 +108,6 @@ function on(app, id, type, place, handler) {
 }
 
 module.exports = {
-    CONDITIONS, makeApp, update, setPreferences, setNotice, setInUse, setLibrary, changeSet, call, attempt, whileBusy, on
+    CONDITIONS, makeApp, update, setPreferences, setNotice, setInUse, setLibrary, changeSet, call, sync, attempt,
+    whileBusy, on
 };

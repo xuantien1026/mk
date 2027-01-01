@@ -4,7 +4,7 @@
 const { cmykKey, parseKey } = require('../../color/cmyk');
 const { searchKey } = require('../../chart/lookup');
 const { LEAST_PAIRS, canCompensateAll } = require('../../compensation/compensate');
-const { entryOf, colorOf, isLocked, chosenKeys, pairsOf, previousColors } = require('../../sets/color_set');
+const { entryOf, colorOf, isLocked, updatedByOf, chosenKeys, pairsOf, previousColors } = require('../../sets/color_set');
 const { setNames } = require('../../sets/library');
 const { escapeHtml, swatch, linkButton, shortTime } = require('./html');
 
@@ -17,6 +17,15 @@ function setOptionsHtml(library) {
 
 function deleteSetLabel(set, isConfirming) {
     return isConfirming ? `${CONFIRM} "${set.name}" (${chosenKeys(set).length} màu)` : 'Xóa bộ này';
+}
+
+// Enough of the token to tell it from another, never the token itself.
+function tokenHint(token) {
+    return `Đã lưu mã truy cập ••••${token.slice(-4)}`;
+}
+
+function removeTokenLabel(isConfirming) {
+    return isConfirming ? 'Bấm lần nữa để xóa mã' : 'Xóa mã';
 }
 
 function countText(set) {
@@ -45,11 +54,18 @@ function openActionsHtml(set, key, isConfirming) {
     return `${linkButton('Khóa màu', { action: 'lock', key })} ${remove}${historyHtml(set, key)}`;
 }
 
+// "(bộ chung, bởi Lan)" when the shared profile, not this machine, last set it.
+function sharedByHtml(set, key) {
+    const updatedBy = updatedByOf(set, key);
+    return updatedBy ? ` (bộ chung, bởi ${escapeHtml(updatedBy)})` : '';
+}
+
 function colorRowHtml(set, key, confirming) {
     const color = colorOf(set, key), locked = isLocked(set, key);
     const actions = locked ? linkButton('Mở khóa', { action: 'unlock', key }) : openActionsHtml(set, key, confirming === key);
     return `<div class="row"><div class="pair">${swatch(parseKey(key))}${swatch(color)}</div>`
-        + `<div>${key} thành <b>${cmykKey(color)}</b><br><small>${locked ? '<b>Đã khóa</b> ' : ''}${shortTime(entryOf(set, key).time)}. ${actions}</small></div></div>`;
+        + `<div>${key} thành <b>${cmykKey(color)}</b><br><small>${locked ? '<b>Đã khóa</b> ' : ''}`
+        + `${shortTime(entryOf(set, key).time)}${sharedByHtml(set, key)}. ${actions}</small></div></div>`;
 }
 
 function colorListHtml(set, filter, confirming) {
@@ -64,4 +80,4 @@ function readinessText(set) {
         : `Cần so ít nhất ${LEAST_PAIRS} màu ở mục So màu chung bên dưới (đang có ${length}). Thiết kế ít màu thì dùng tab Màu thiết kế.`;
 }
 
-module.exports = { setOptionsHtml, deleteSetLabel, countText, listedKeys, colorListHtml, readinessText };
+module.exports = { setOptionsHtml, deleteSetLabel, tokenHint, removeTokenLabel, countText, listedKeys, colorListHtml, readinessText };

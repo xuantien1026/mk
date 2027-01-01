@@ -42,12 +42,15 @@ function fakeFiles(saved) {
 // Until everything that was started has finished.
 const settle = () => new Promise(resolve => { setImmediate(resolve); });
 
-async function openPanel({ answers = {}, stored, saved, files = fakeFiles(saved), cep = answeringCep({ hostInfo: { message: 'AI 27' }, ...answers }) } = {}) {
+async function openPanel({
+    answers = {}, stored, saved, files = fakeFiles(saved), fetch = async () => { throw new Error('no fake fetch given'); },
+    cep = answeringCep({ hostInfo: { message: 'AI 27' }, ...answers })
+} = {}) {
     const { window } = new JSDOM(HTML), page = window.document;
     const time = { now: TIME }, storage = fakeStorage(stored), reloads = [];
     window.Element.prototype.scrollIntoView = () => {};
     const app = await start(page, {
-        cep, files, storage, now: () => time.now, wait: async ms => { time.now += ms; }, reload: () => { reloads.push(1); }
+        cep, files, storage, fetch, now: () => time.now, wait: async ms => { time.now += ms; }, reload: () => { reloads.push(1); }
     });
     const find = selector => page.querySelector(selector);
     const send = async (target, type, more) => {

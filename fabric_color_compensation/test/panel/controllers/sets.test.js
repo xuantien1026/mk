@@ -2,11 +2,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { TARGETS } = require('../../../src/chart/targets');
-const { makeColorSet, lockColor, setColor, addPairs, colorOf, isLocked, chosenKeys } = require('../../../src/sets/color_set');
+const { makeColorSet, lockColor, setColor, addPairs, colorOf, isLocked, updatedByOf, chosenKeys } = require('../../../src/sets/color_set');
 const { writeSetFile } = require('../../../src/sets/set_file');
 const { cmykKey } = require('../../../src/color/cmyk');
+const { NO_TOKEN } = require('../../../src/panel/net');
 const { setInUse, changeSet, setPreferences } = require('../../../src/panel/app');
 const { openPanel } = require('../../helpers/panel_page');
+const { fakeFetch } = require('../../helpers/fake_net');
 
 const RED = '0-100-100-0', BLUE = '100-90-0-0';
 const REPLACED = { items: 3, failed: 0, leftovers: 0, notCmyk: 0, unread: 0, overlays: { covered: 0, failed: 0, skipped: 0 } };
@@ -19,6 +21,9 @@ async function openSets({ set, ...options } = {}) {
 }
 const twoColors = () => setColor(setColor(makeColorSet('x'), RED, [0, 80, 80, 0], 1), BLUE, [90, 80, 0, 0], 2);
 const submitName = async (p, name) => { p.find('#set-name').value = name; await p.send('#new-set', 'submit'); };
+
+const submitToken = async (p, token) => { p.find('#api-token').value = token; await p.send('#token-form', 'submit'); };
+const tokenParts = p => ['#saved-token', '#token-form', '#keep-token'].filter(id => !p.find(id).hidden);
 
 test('create, choose, rename', async () => {
     const p = await openSets();
@@ -92,6 +97,64 @@ test('backups: saved, cancelled, opened, and not one', async () => {
     text = writeSetFile('Khác', [[[1, 1, 1, 1], [2, 2, 2, 2]]]);
     await p.click('#open-backup');
     assert.equal(p.notice('backup'), 'Đã đưa 1 màu vào bộ này.');
+});
+
+test('a saved access token is never on the page, only its last four characters', async () => {
+    const p = await openSets(), token = () => p.app.state.preferences.apiToken;
+    const isOnPage = text => p.page.documentElement.outerHTML.includes(text) || Array.from(p.page.querySelectorAll('input'), i => i.value).some(v => v.includes(text));
+    assert.deepEqual(tokenParts(p), ['#token-form']);
+    await submitToken(p, '   ');
+    assert.deepEqual([p.notice('backup'), token()], ['Hãy dán mã truy cập vào ô trên.', null]);
+    await submitToken(p, '  pat_secret3f9a  ');
+    assert.deepEqual([p.notice('backup'), token()], ['Đã lưu mã truy cập.', 'pat_secret3f9a']);
+    assert.deepEqual([tokenParts(p), p.text('#token-hint'), isOnPage('secret')], [['#saved-token'], 'Đã lưu mã truy cập ••••3f9a', false]);
+
+    const reopened = await openSets({ stored: p.storage.stored });
+    assert.deepEqual([tokenParts(reopened), reopened.text('#token-hint'), reopened.find('#api-token').value], [['#saved-token'], 'Đã lưu mã truy cập ••••3f9a', '']);
+});
+
+test('changing the access token keeps the old one until another is saved', async () => {
+    const p = await openSets(), token = () => p.app.state.preferences.apiToken;
+    await submitToken(p, 'pat_old1');
+    await p.click('#change-token');
+    assert.deepEqual([tokenParts(p), p.find('#api-token').value, p.page.activeElement.id], [['#token-form', '#keep-token'], '', 'api-token']);
+    p.find('#api-token').value = 'pat_typed';
+    await p.click('#keep-token');
+    assert.deepEqual([tokenParts(p), p.find('#api-token').value, token()], [['#saved-token'], '', 'pat_old1']);
+    await p.click('#change-token');
+    await submitToken(p, 'pat_new2');
+    assert.deepEqual([tokenParts(p), p.text('#token-hint'), token()], [['#saved-token'], 'Đã lưu mã truy cập ••••new2', 'pat_new2']);
+});
+
+test('removing the access token takes two clicks', async () => {
+    const p = await openSets();
+    await submitToken(p, 'pat_abc');
+    await p.click('#remove-token');
+    assert.deepEqual([p.text('#remove-token'), p.app.state.preferences.apiToken], ['Bấm lần nữa để xóa mã', 'pat_abc']);
+    await p.click('#remove-token');
+    assert.deepEqual([tokenParts(p), p.text('#remove-token'), p.app.state.preferences.apiToken], [['#token-form'], 'Xóa mã', null]);
+    assert.match(p.notice('backup'), /^Đã xóa mã khỏi máy này/);
+});
+
+test('syncing with the shared profile: refuses without a token, then pushes and merges', async () => {
+    const path = `/api/shared_color_sets/${encodeURIComponent('Mặc định')}/sync`;
+    const response = { entries: [
+        { design_key: RED, fabric_key: '1-1-1-1', locked: true, updated_by: 'Lan' },
+        { design_key: BLUE, fabric_key: '90-80-0-0', locked: false, updated_by: null }
+    ] };
+    const { fetchFn, calls } = fakeFetch({ [`POST ${path}`]: { status: 200, body: response } });
+    const p = await openSets({ set: twoColors(), fetch: fetchFn });
+
+    await p.click('#sync-set');
+    assert.deepEqual([p.notice('backup'), calls], [NO_TOKEN, []]);
+
+    await submitToken(p, 'pat_abc');
+    await p.click('#sync-set');
+
+    assert.equal(p.notice('backup'), 'Đã đồng bộ 2 màu với bộ chung "Mặc định".');
+    assert.deepEqual([colorOf(p.set(), RED), isLocked(p.set(), RED), updatedByOf(p.set(), RED)], [[1, 1, 1, 1], true, 'Lan']);
+    assert.equal(updatedByOf(p.set(), BLUE), null);
+    assert.deepEqual(JSON.parse(calls[0].options.body).entries.map(e => e.design_key).sort(), [BLUE, RED].sort());
 });
 
 const matched = () => addPairs(makeColorSet('x'), TARGETS.slice(0, 12).map(t => [t.cmyk, t.cmyk.map(v => Math.round(v * 0.9))]), 1).set;

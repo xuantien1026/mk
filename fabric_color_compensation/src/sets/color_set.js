@@ -1,10 +1,14 @@
 // A colour set: the fabric colours chosen for design colours, for one fabric, printer and
 // temperature. A plain, immutable object; every change returns a new set.
 //
-//   { name, entries: { "0-100-100-0": { color, time, locked, history: [{ color, time }] } } }
+//   { name, entries: { "0-100-100-0": { color, time, locked, updatedBy, history: [...] } } }
 //
 // Entries are keyed by design colour. color is null once removed: the entry stays for its
 // history, the colours chosen before, newest first. Times are in ms, as from Date.now().
+// updatedBy names who last set this entry through the shared profile (see
+// sets/shared_sync.js) — null for an entry nobody has synced, and reset to null by any local
+// edit, since "who last touched this" stops being about the shared profile the moment it
+// isn't anymore.
 'use strict';
 
 const { cmykKey, parseKey } = require('../color/cmyk');
@@ -17,7 +21,7 @@ function makeColorSet(name) {
     return { name, entries: {} };
 }
 
-const NO_ENTRY = Object.freeze({ color: null, time: 0, locked: false, history: Object.freeze([]) });
+const NO_ENTRY = Object.freeze({ color: null, time: 0, locked: false, updatedBy: null, history: Object.freeze([]) });
 
 function entryOf(set, key) {
     return set.entries[key] || NO_ENTRY;
@@ -30,6 +34,11 @@ function colorOf(set, key) {
 
 function isLocked(set, key) {
     return entryOf(set, key).locked;
+}
+
+// Who last set this entry through the shared profile, or null.
+function updatedByOf(set, key) {
+    return entryOf(set, key).updatedBy;
 }
 
 function withEntry(set, key, entry) {
@@ -49,7 +58,18 @@ function nextHistory({ color, time, history }, next) {
 function changeEntry(set, key, color, locked, time) {
     const entry = entryOf(set, key);
     if (entry.locked) throw new Error(LOCKED);
-    return withEntry(set, key, { color, time, locked, history: nextHistory(entry, color) });
+    return withEntry(set, key, { color, time, locked, updatedBy: null, history: nextHistory(entry, color) });
+}
+
+// Applies a colour coming from the shared profile (see sets/shared_sync.js). A locally
+// locked entry is never silently overwritten, the same rule addPairs uses for a backup
+// file; otherwise the incoming colour is always applied, locked or not — once accepted, the
+// shared profile's say is authoritative, unlike a local edit which refuses to touch a
+// locked entry at all.
+function receiveColor(set, key, color, locked, updatedBy, time) {
+    const entry = entryOf(set, key);
+    if (entry.locked) return set;
+    return withEntry(set, key, { color, time, locked, updatedBy, history: nextHistory(entry, color) });
 }
 
 // Chooses a fabric colour. Choosing the same one again changes nothing.
@@ -98,6 +118,6 @@ function previousColors(set, key) {
 }
 
 module.exports = {
-    LOCKED, makeColorSet, entryOf, colorOf, isLocked, setColor, removeColor, lockColor, unlockColor,
-    addPairs, chosenKeys, pairsOf, previousColors
+    LOCKED, makeColorSet, entryOf, colorOf, isLocked, updatedByOf, setColor, removeColor, lockColor, unlockColor,
+    receiveColor, addPairs, chosenKeys, pairsOf, previousColors
 };

@@ -6,10 +6,11 @@ const { replacementsFor } = require('../../compensation/compensate');
 const { colorOf, setColor, removeColor, lockColor, unlockColor, addPairs, pairsOf } = require('../../sets/color_set');
 const { selectSet, addSet, renameSet, removeSet, updateCurrentSet } = require('../../sets/library');
 const { setFileName, writeSetFile, readSetFile } = require('../../sets/set_file');
+const { syncPayload, applySyncResult } = require('../../sets/shared_sync');
 const { renameDraftSet } = require('../state/drafts');
 const { replaceMessage } = require('../messages');
-const { WHOLE_SET } = require('../screens/sets_screen');
-const { update, setNotice, setInUse, setLibrary, changeSet, call, whileBusy, on } = require('../app');
+const { WHOLE_SET, TOKEN } = require('../screens/sets_screen');
+const { update, setPreferences, setNotice, setInUse, setLibrary, changeSet, call, sync, whileBusy, on } = require('../app');
 
 const ALREADY_DONE = 'File này đã bù màu rồi, bù lần nữa sẽ sai màu. Hãy bấm Ctrl+Z về màu gốc hoặc mở file gốc.';
 
@@ -73,6 +74,43 @@ async function openBackup(app) {
     return `Đã đưa ${file.pairs.length - kept} màu vào bộ này.${kept ? ` ${kept} màu đã khóa nên giữ nguyên.` : ''}`;
 }
 
+// Pushes this set's colours to the shared profile on printop and applies what comes back —
+// see docs/fabric-color-shared-profile-plan.md (Phase 1) in the repo root.
+async function syncWithServer(app) {
+    const set = setInUse(app);
+    const response = await whileBusy(app, () => sync(app, set.name, syncPayload(set)));
+    setLibrary(app, updateCurrentSet(app.state.library, current => applySyncResult(current, response, app.platform.now())));
+    return `Đã đồng bộ ${response.entries.length} màu với bộ chung "${set.name}".`;
+}
+
+function tokenBox(app) {
+    return app.page.getElementById('api-token');
+}
+
+// Shows the box for a token, or the saved one's hint; what was typed does not stay behind.
+function showTokenBox(app, changingToken) {
+    tokenBox(app).value = '';
+    update(app, { changingToken, confirming: null });
+    if (changingToken) tokenBox(app).focus();
+}
+
+function saveToken(app, event) {
+    event.preventDefault();
+    const apiToken = tokenBox(app).value.trim();
+    if (!apiToken) throw new Error('Hãy dán mã truy cập vào ô trên.');
+    setPreferences(app, { apiToken });
+    showTokenBox(app, false);
+    return 'Đã lưu mã truy cập.';
+}
+
+// The first click asks to click again: printop never shows a token twice.
+function removeToken(app) {
+    if (app.state.confirming !== TOKEN) return update(app, { confirming: TOKEN });
+    setPreferences(app, { apiToken: null });
+    showTokenBox(app, false);
+    return 'Đã xóa mã khỏi máy này. Nếu không dùng mã nữa, hãy thu hồi mã trên printop.';
+}
+
 async function compensateFile(app) {
     const found = await call(app, 'scanColors', true);
     if (found.compensated) throw new Error(ALREADY_DONE);
@@ -96,6 +134,11 @@ function bindSets(app) {
     on(app, 'compensate', 'click', 'whole', compensate);
     on(app, 'save-backup', 'click', 'backup', saveBackup);
     on(app, 'open-backup', 'click', 'backup', openBackup);
+    on(app, 'sync-set', 'click', 'backup', syncWithServer);
+    on(app, 'token-form', 'submit', 'backup', saveToken);
+    on(app, 'change-token', 'click', 'backup', () => showTokenBox(app, true));
+    on(app, 'keep-token', 'click', 'backup', () => showTokenBox(app, false));
+    on(app, 'remove-token', 'click', 'backup', removeToken);
 }
 
 module.exports = { bindSets };
