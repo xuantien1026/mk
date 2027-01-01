@@ -36,3 +36,19 @@ test('any other failed response, or no network at all, gives the same message', 
     const broken = fakeFetch({}, { broken: true });
     await assert.rejects(syncSet(broken.fetchFn, 'pat_ok', 'Thun', []), { message: FAILED });
 });
+
+// API_BASE_URL (see README.md) points a build at staging/local instead of production — read
+// through process.env so a plain `npm test` run still sees it, and substituted away by
+// esbuild's `define` at build time (src/build/build.js), not left as a runtime read.
+test('BASE_URL follows API_BASE_URL when it is set', () => {
+    const modulePath = require.resolve('../../src/panel/net');
+    const original = process.env.API_BASE_URL;
+    try {
+        process.env.API_BASE_URL = 'http://localhost:3000/api';
+        delete require.cache[modulePath];
+        assert.equal(require('../../src/panel/net').BASE_URL, 'http://localhost:3000/api');
+    } finally {
+        if (original === undefined) delete process.env.API_BASE_URL; else process.env.API_BASE_URL = original;
+        delete require.cache[modulePath];
+    }
+});

@@ -16,6 +16,18 @@ npm run zip      # the same, and dist/bu-mau-vai-v<version>.zip for users (Windo
 To try the build, close Illustrator and run `dist/CAI DAT.bat`, then open
 Window > Extensions > Bu mau vai 4.
 
+**Testing the shared colour profile (`sets/shared_sync.js`, `panel/net.js`) against
+staging or a local printop:** `npm run build` bakes in printop's production URL unless
+`API_BASE_URL` says otherwise — set it before building, e.g.:
+
+```
+API_BASE_URL=https://op-staging.xuongmaymk.vn/api npm run build    # staging
+API_BASE_URL=http://localhost:3000/api npm run build                # local printop
+```
+
+It's baked in at build time, not read at run time — install the build, it talks to that
+server until you build again (with or without the override) and reinstall.
+
 **Beta versions:** add the label `beta` to a pull request. Each push to it then publishes a
 pre-release (`4.0.0-beta.<PR>.<number>`), linked in a comment on the pull request, and
 closing the pull request deletes them. See `.github/workflows/fabric-color-compensation-beta.yml`.

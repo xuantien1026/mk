@@ -53,13 +53,17 @@ function copyAssets(root, out, version) {
     for (const [from, to] of Object.entries(ASSETS)) writeFile(path.join(out, to), readAsset(path.join(root, 'assets', from), version));
 }
 
-// One script that defines the global `Panel`, which index.html starts.
+// One script that defines the global `Panel`, which index.html starts. `process.env...` is
+// always substituted away, even when API_BASE_URL isn't set (an empty string, which
+// net.js's own `||` then falls back from) — the built panel.js must never reference
+// `process`, which does not exist inside Illustrator's CEP webview.
 function bundlePanel(root, out) {
     esbuild.buildSync({
         entryPoints: [path.join(root, 'src', 'panel', 'main.js')],
         outfile: path.join(out, 'panel.js'),
         bundle: true, format: 'iife', globalName: 'Panel', charset: 'utf8',
-        target: OLDEST_PANEL_BROWSER, logLevel: 'silent'
+        target: OLDEST_PANEL_BROWSER, logLevel: 'silent',
+        define: { 'process.env.API_BASE_URL': JSON.stringify(process.env.API_BASE_URL || '') }
     });
     requireOldBuiltIns(fs.readFileSync(path.join(out, 'panel.js'), 'utf8'));
 }

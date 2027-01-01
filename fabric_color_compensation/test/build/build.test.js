@@ -45,6 +45,22 @@ test('the panel script defines Panel.start', t => {
     assert.equal(vm.runInContext('typeof Panel.start', context), 'function');
 });
 
+// API_BASE_URL lets a build point at staging/local instead of production (see README.md).
+// Substituted in at build time, not read at run time: Illustrator's CEP webview has no
+// `process`, so a built panel.js must never reference it, overridden or not.
+test('API_BASE_URL is baked into the panel script, and process.env never is', t => {
+    const out = path.join(tempDir(t), 'panel'), original = process.env.API_BASE_URL;
+    try {
+        process.env.API_BASE_URL = 'http://localhost:3000/api';
+        build(ROOT, out);
+    } finally {
+        if (original === undefined) delete process.env.API_BASE_URL; else process.env.API_BASE_URL = original;
+    }
+    const code = fs.readFileSync(path.join(out, 'panel.js'), 'utf8');
+    assert.ok(code.includes('http://localhost:3000/api'));
+    assert.doesNotMatch(code, /process\.env/);
+});
+
 test('copyInstaller: the version, Windows line ends, and the guide keeps its byte order mark', t => {
     const out = tempDir(t), read = name => fs.readFileSync(path.join(out, name), 'utf8');
     copyInstaller(ROOT, out, '9.8.7-beta.1');
